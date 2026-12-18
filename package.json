@@ -67,7 +67,8 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Fechamento de Vendas",
-      "deleteAppDataOnUninstall": false
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Fechamento-de-Vendas-Setup.${ext}"
     },
     "copyright": "Uso local"
   },

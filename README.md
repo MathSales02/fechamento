@@ -2,6 +2,20 @@
 
 Aplicativo desktop para Windows, 100% offline, para registrar vendas por **fornecedor** e **categoria** e gerar o fechamento diário, mensal ou por período com o **valor a repassar** a cada fornecedor.
 
+## ⬇️ Download
+
+**[Baixar instalador para Windows (Fechamento-de-Vendas-Setup.exe)](https://github.com/MathSales02/fechamento/releases/latest/download/Fechamento-de-Vendas-Setup.exe)**
+
+Windows 10/11, 64 bits. Versões anteriores ficam na página de [Releases](https://github.com/MathSales02/fechamento/releases).
+
+### Como instalar
+
+1. Baixe o arquivo `Fechamento-de-Vendas-Setup.exe` pelo link acima.
+2. Abra o arquivo. Se aparecer o aviso **"O Windows protegeu o computador"**, clique em **Mais informações › Executar assim mesmo**. O aviso aparece porque o instalador não tem assinatura digital paga; o aplicativo é seguro e funciona offline.
+3. Escolha a pasta de instalação e conclua. Serão criados atalhos na área de trabalho e no menu Iniciar.
+
+Para **atualizar**, baixe e instale a nova versão por cima da anterior: os dados são preservados. Desinstalar também não apaga os dados.
+
 ## Funcionalidades
 
 - **Visão geral:** vendido hoje e no mês, itens no histórico e quanto repassar a cada fornecedor no mês.
@@ -38,7 +52,7 @@ npm run typecheck  # verificação de tipos
 npm run build      # typecheck + testes + instalador em release/
 ```
 
-O instalador também pode ser gerado pelo GitHub Actions: em **Actions › Instalador Windows › Run workflow**, ou ao criar uma tag `v*`. O `.exe` fica nos artefatos da execução.
+Para publicar uma nova versão, altere `version` no `package.json` e rode **Actions › Instalador Windows › Run workflow** (ou crie uma tag `v*`). O workflow compila no Windows, roda os testes e publica o instalador na página de Releases; o link de download acima passa a apontar para ela automaticamente.
 
 ## Estrutura
 
