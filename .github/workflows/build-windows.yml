@@ -5,6 +5,9 @@ on:
   push:
     tags: ['v*']
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
@@ -20,3 +23,15 @@ jobs:
         with:
           name: instalador-windows
           path: release/*.exe
+      - name: Publicar na página de Releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="v$(node -p "require('./package.json').version")"
+          NOTES="Instalador do Fechamento de Vendas para Windows 10/11 (64 bits). Baixe o arquivo .exe abaixo e execute. Os dados existentes são preservados ao atualizar."
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            gh release upload "$VERSION" release/*.exe --clobber
+          else
+            gh release create "$VERSION" release/*.exe --title "Fechamento de Vendas $VERSION" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi

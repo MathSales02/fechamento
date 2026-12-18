@@ -9,7 +9,7 @@
     "dev": "tsc -p tsconfig.electron.json && concurrently -k \"vite\" \"tsc -w -p tsconfig.electron.json --preserveWatchOutput\" \"wait-on http://localhost:5173 && electron .\"",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.electron.json --noEmit",
     "test": "cross-env ELECTRON_RUN_AS_NODE=1 electron ./node_modules/vitest/vitest.mjs run",
-    "build": "npm run typecheck && npm test && tsc -p tsconfig.electron.json && vite build && electron-builder --win",
+    "build": "npm run typecheck && npm test && tsc -p tsconfig.electron.json && vite build && electron-builder --win --publish never",
     "preview": "vite preview"
   },
   "dependencies": {
