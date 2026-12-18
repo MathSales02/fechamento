@@ -1,31 +1,196 @@
-import { app, BrowserWindow, ipcMain, dialog } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
 import Database from 'better-sqlite3';
+import { prepareDatabase, SCHEMA_VERSION } from './db/migrations';
+import { createRepository, Repository, UserError } from './db/repository';
+import { autoBackup, createBackup, listBackups, replaceDatabaseFile, timestamp, validateBackupFile } from './db/backup';
+import { reportCsv, reportHtml } from '../shared/report';
+import { localDate } from '../shared/format';
+import type { ReportRequest } from '../shared/types';
 
+// Datas, números e diálogos sempre em português; sem atualizações de componentes do Chromium (app 100% offline).
+app.commandLine.appendSwitch('lang', 'pt-BR');
+app.commandLine.appendSwitch('disable-component-update');
+
+// O banco fica em %APPDATA%\\fechamento-vendas-local (nome do pacote). Não altere o "name" do package.json,
+// senão instalações existentes deixariam de encontrar os dados.
+const DB_FILE = 'fechamento-vendas.sqlite';
 let db: Database.Database;
-function initDb() {
-  const dir = app.getPath('userData'); fs.mkdirSync(dir, { recursive: true });
-  db = new Database(path.join(dir, 'fechamento-vendas.sqlite'));
-  db.pragma('journal_mode = WAL');
-  db.exec(`CREATE TABLE IF NOT EXISTS suppliers(id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE);
-    CREATE TABLE IF NOT EXISTS categories(id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE);
-    CREATE TABLE IF NOT EXISTS sales(id INTEGER PRIMARY KEY, sale_date TEXT NOT NULL, product TEXT NOT NULL, supplier_id INTEGER NOT NULL, category_id INTEGER NOT NULL, quantity REAL NOT NULL, unit_price INTEGER NOT NULL, discount INTEGER NOT NULL DEFAULT 0, notes TEXT DEFAULT '', created_at TEXT DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(supplier_id) REFERENCES suppliers(id), FOREIGN KEY(category_id) REFERENCES categories(id));`);
-  const count = db.prepare('SELECT COUNT(*) n FROM suppliers').get() as {n:number};
-  if (!count.n) db.prepare('INSERT INTO suppliers(name) VALUES (?), (?), (?)').run('Tchu (Dono)', 'João (Acesso Suplementos)', 'Skull (Skull Suplementos)');
-  const cats = ['Proteínas','Creatinas','Pré-treinos','Aminoácidos','Vitaminas e minerais','Termogênicos','Acessórios','Outros'];
-  const insert = db.prepare('INSERT OR IGNORE INTO categories(name) VALUES (?)'); cats.forEach(c=>insert.run(c));
+let repo: Repository;
+let win: BrowserWindow | null = null;
+let lastAutoBackup: string | null = null;
+
+const dataDir = () => app.getPath('userData');
+const dbPath = () => path.join(dataDir(), DB_FILE);
+const backupDir = () => path.join(dataDir(), 'backups');
+
+function openDb() {
+  fs.mkdirSync(dataDir(), { recursive: true });
+  db = new Database(dbPath());
+  prepareDatabase(db);
+  repo = createRepository(db);
 }
-function rows(sql:string,...args:any[]) { return db.prepare(sql).all(...args); }
+
+/** Registra um handler IPC convertendo erros em mensagens limpas para a interface. */
+function handle(channel: string, fn: (...args: any[]) => unknown) {
+  ipcMain.handle(channel, async (_e, ...args) => {
+    try {
+      return await fn(...args);
+    } catch (err) {
+      if (err instanceof UserError) throw new Error(`[user]${err.message}`);
+      console.error(`[ipc:${channel}]`, err);
+      throw new Error('[user]Ocorreu um erro inesperado. Seus dados não foram alterados. Detalhe: ' + (err as Error).message);
+    }
+  });
+}
+
+async function restoreAndRelaunch(file: string): Promise<boolean> {
+  const info = validateBackupFile(file);
+  const { response } = await dialog.showMessageBox(win!, {
+    type: 'warning',
+    buttons: ['Cancelar', 'Restaurar'],
+    defaultId: 0,
+    cancelId: 0,
+    title: 'Restaurar backup',
+    message: 'Substituir os dados atuais por este backup?',
+    detail: `O backup contém ${info.sales} lançamento(s).\nUma cópia de segurança dos dados atuais será salva antes, na pasta de backups.\nO aplicativo será reiniciado.`,
+  });
+  if (response !== 1) return false;
+  await createBackup(db, path.join(backupDir(), `antes-restauracao-${timestamp()}.sqlite`));
+  db.close();
+  try {
+    replaceDatabaseFile(file, dbPath());
+  } catch (e) {
+    openDb(); // mantém o app utilizável se algo falhar
+    throw e;
+  }
+  app.relaunch();
+  app.exit(0);
+  return true;
+}
+
+async function renderPdf(html: string): Promise<Buffer> {
+  const pdfWin = new BrowserWindow({ show: false, webPreferences: { javascript: false, sandbox: true } });
+  try {
+    await pdfWin.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
+    return await pdfWin.webContents.printToPDF({ pageSize: 'A4', printBackground: true, margins: { marginType: 'custom', top: 0.4, bottom: 0.4, left: 0.4, right: 0.4 } });
+  } finally {
+    pdfWin.destroy();
+  }
+}
+
+const reportFileName = (r: { start: string; end: string }, ext: string) =>
+  `fechamento-${r.start === r.end ? r.start : `${r.start}_a_${r.end}`}.${ext}`;
+
 function registerIpc() {
-  ipcMain.handle('bootstrap',()=>({ suppliers: rows('SELECT * FROM suppliers ORDER BY name'), categories: rows('SELECT * FROM categories ORDER BY name'), sales: rows(`SELECT s.*, p.name supplier_name, c.name category_name, (s.quantity*s.unit_price-s.discount) net FROM sales s JOIN suppliers p ON p.id=s.supplier_id JOIN categories c ON c.id=s.category_id ORDER BY sale_date DESC, s.id DESC LIMIT 500`) }));
-  ipcMain.handle('save-sale',(_,v)=>{ const gross=Math.round(Number(v.quantity)*Number(v.unitPrice)*100); const discount=Math.round(Number(v.discount||0)*100); if(!v.product?.trim()||!(Number(v.quantity)>0)||!(Number(v.unitPrice)>=0)||discount>gross||discount<0) throw new Error('Confira produto, quantidade, preço e desconto.'); const info=db.prepare('INSERT INTO sales(sale_date,product,supplier_id,category_id,quantity,unit_price,discount,notes) VALUES(?,?,?,?,?,?,?,?)').run(v.date,v.product.trim(),v.supplierId,v.categoryId,Number(v.quantity),Math.round(Number(v.unitPrice)*100),discount,v.notes||''); return {id:info.lastInsertRowid}; });
-  ipcMain.handle('delete-sale',(_,id)=>db.prepare('DELETE FROM sales WHERE id=?').run(id));
-  ipcMain.handle('add-category',(_,name)=>{ if(name?.trim()) db.prepare('INSERT OR IGNORE INTO categories(name) VALUES (?)').run(name.trim()); return rows('SELECT * FROM categories ORDER BY name'); });
-  ipcMain.handle('add-supplier',(_,name)=>{ if(name?.trim()) db.prepare('INSERT OR IGNORE INTO suppliers(name) VALUES (?)').run(name.trim()); return rows('SELECT * FROM suppliers ORDER BY name'); });
-  ipcMain.handle('report',(_,start,end)=>rows(`SELECT s.*, p.name supplier_name, c.name category_name, (s.quantity*s.unit_price-s.discount) net FROM sales s JOIN suppliers p ON p.id=s.supplier_id JOIN categories c ON c.id=s.category_id WHERE sale_date BETWEEN ? AND ? ORDER BY p.name,c.name,s.product`,start,end));
-  ipcMain.handle('backup',async()=>{ const {filePath}=await dialog.showSaveDialog({defaultPath:`backup-fechamento-${new Date().toISOString().slice(0,10)}.sqlite`,filters:[{name:'Banco SQLite',extensions:['sqlite']}]}); if(filePath) { db.pragma('wal_checkpoint(FULL)'); fs.copyFileSync(path.join(app.getPath('userData'),'fechamento-vendas.sqlite'),filePath); return true; } return false; });
+  handle('dashboard', () => repo.dashboard());
+  handle('lookups', () => repo.lookups());
+  handle('list-sales', (q) => repo.listSales(q));
+  handle('save-sale', (v, id) => repo.saveSale(v, id));
+  handle('delete-sale', (id) => repo.deleteSale(Number(id)));
+  handle('add-supplier', (name) => repo.addLookup('suppliers', name));
+  handle('update-supplier', (id, patch) => repo.updateLookup('suppliers', Number(id), patch || {}));
+  handle('delete-supplier', (id) => repo.deleteLookup('suppliers', Number(id)));
+  handle('add-category', (name) => repo.addLookup('categories', name));
+  handle('update-category', (id, patch) => repo.updateLookup('categories', Number(id), patch || {}));
+  handle('delete-category', (id) => repo.deleteLookup('categories', Number(id)));
+  handle('report', (req: ReportRequest) => repo.report(req));
+
+  handle('export-csv', async (req: ReportRequest) => {
+    const r = repo.report(req);
+    const { filePath } = await dialog.showSaveDialog(win!, { defaultPath: reportFileName(r, 'csv'), filters: [{ name: 'Planilha CSV', extensions: ['csv'] }] });
+    if (!filePath) return null;
+    fs.writeFileSync(filePath, reportCsv(r), 'utf8');
+    return filePath;
+  });
+
+  handle('export-pdf', async (req: ReportRequest) => {
+    const r = repo.report(req);
+    const { filePath } = await dialog.showSaveDialog(win!, { defaultPath: reportFileName(r, 'pdf'), filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+    if (!filePath) return null;
+    fs.writeFileSync(filePath, await renderPdf(reportHtml(r)));
+    shell.openPath(filePath);
+    return filePath;
+  });
+
+  handle('backup', async () => {
+    const { filePath } = await dialog.showSaveDialog(win!, {
+      title: 'Salvar backup',
+      defaultPath: `backup-fechamento-${timestamp()}.sqlite`,
+      filters: [{ name: 'Banco SQLite', extensions: ['sqlite'] }],
+    });
+    if (!filePath) return null;
+    return createBackup(db, filePath);
+  });
+
+  handle('restore', async () => {
+    const { filePaths } = await dialog.showOpenDialog(win!, {
+      title: 'Selecionar backup para restaurar',
+      defaultPath: backupDir(),
+      properties: ['openFile'],
+      filters: [{ name: 'Banco SQLite', extensions: ['sqlite', 'db'] }],
+    });
+    if (!filePaths[0]) return false;
+    return restoreAndRelaunch(filePaths[0]);
+  });
+
+  handle('list-backups', () => listBackups(backupDir()));
+  handle('restore-from', (file: string) => {
+    // Só permite restaurar diretamente arquivos da pasta de backups do app.
+    const resolved = path.resolve(String(file));
+    if (path.dirname(resolved) !== path.resolve(backupDir())) throw new UserError('Arquivo de backup inválido.');
+    return restoreAndRelaunch(resolved);
+  });
+  handle('open-data-folder', () => { fs.mkdirSync(backupDir(), { recursive: true }); return shell.openPath(backupDir()); });
+  handle('app-info', () => ({ version: app.getVersion(), dbPath: dbPath(), backupDir: backupDir(), schemaVersion: SCHEMA_VERSION, lastAutoBackup }));
 }
-function createWindow(){ const win=new BrowserWindow({width:1280,height:850,minWidth:980,minHeight:680,backgroundColor:'#101114',webPreferences:{preload:path.join(__dirname,'../preload/preload.js'),contextIsolation:true,nodeIntegration:false}}); if(!app.isPackaged) win.loadURL('http://localhost:5173'); else win.loadFile(path.join(__dirname,'../../dist/index.html')); }
-app.whenReady().then(()=>{initDb();registerIpc();createWindow();app.on('activate',()=>{if(BrowserWindow.getAllWindows().length===0)createWindow();});});
-app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit();});
+
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1280,
+    height: 850,
+    minWidth: 1024,
+    minHeight: 680,
+    backgroundColor: '#101114',
+    title: 'Fechamento de Vendas',
+    icon: path.join(__dirname, '../../build/icon.png'),
+    show: false,
+    webPreferences: { preload: path.join(__dirname, '../preload/preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  win.once('ready-to-show', () => win?.show());
+  // Links externos nunca abrem dentro do app.
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
+  if (!app.isPackaged) win.loadURL('http://localhost:5173');
+  else win.loadFile(path.join(__dirname, '../../dist/index.html'));
+  win.on('closed', () => (win = null));
+}
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
+  });
+
+  app.whenReady().then(async () => {
+    try {
+      openDb();
+    } catch (err) {
+      dialog.showErrorBox('Erro ao abrir o banco de dados', `${(err as Error).message}\n\nArquivo: ${dbPath()}\nVocê pode restaurar um backup da pasta "backups" nesse mesmo local.`);
+      app.exit(1);
+      return;
+    }
+    // A política de segurança (CSP) é injetada no index.html de produção pelo vite.config.ts.
+    if (app.isPackaged) Menu.setApplicationMenu(null);
+    registerIpc();
+    createWindow();
+    autoBackup(db, backupDir())
+      .then(() => (lastAutoBackup = localDate()))
+      .catch((e) => console.error('Falha no backup automático', e));
+  });
+
+  app.on('window-all-closed', () => app.quit());
+  app.on('will-quit', () => { try { db?.close(); } catch { /* já fechado */ } });
+}

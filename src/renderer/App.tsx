@@ -1,30 +1,108 @@
-import { useEffect, useMemo, useState } from 'react';
-import { LayoutDashboard, PlusCircle, ClipboardList, Settings, Package, Trash2, Copy, Download, Search, CalendarDays, TrendingUp, Wallet, Boxes, CheckCircle2 } from 'lucide-react';
-type Sale={id:number;sale_date:string;product:string;supplier_id:number;category_id:number;quantity:number;unit_price:number;discount:number;notes:string;supplier_name:string;category_name:string;net:number};
-type Option={id:number;name:string};
-const today=()=>new Date().toISOString().slice(0,10); const monthStart=()=>today().slice(0,8)+'01'; const money=(cents:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format((cents||0)/100); const cents=(n:number)=>Math.round((n||0)*100);
-export default function App(){
- const [data,setData]=useState<{suppliers:Option[];categories:Option[];sales:Sale[]}>({suppliers:[],categories:[],sales:[]}); const [tab,setTab]=useState('dashboard'); const [date,setDate]=useState(today()); const [start,setStart]=useState(monthStart()); const [end,setEnd]=useState(today()); const [reportRows,setReportRows]=useState<Sale[]>([]); const [query,setQuery]=useState(''); const [supplierFilter,setSupplierFilter]=useState('all'); const [categoryFilter,setCategoryFilter]=useState('all'); const [message,setMessage]=useState('');
- const [form,setForm]=useState({date:today(),product:'',supplierId:'',categoryId:'',quantity:'1',unitPrice:'',discount:'0',notes:''});
- const refresh=async()=>setData(await window.api.bootstrap()); useEffect(()=>{refresh();},[]);
- const sales=data.sales; const filtered=useMemo(()=>sales.filter(s=>(supplierFilter==='all'||String(s.supplier_id)===supplierFilter)&&(categoryFilter==='all'||String(s.category_id)===categoryFilter)&&(`${s.product} ${s.supplier_name} ${s.category_name}`.toLowerCase().includes(query.toLowerCase()))),[sales,supplierFilter,categoryFilter,query]);
- const todaySales=sales.filter(s=>s.sale_date===today()); const todayTotal=todaySales.reduce((a,s)=>a+s.net,0); const monthSales=sales.filter(s=>s.sale_date.startsWith(today().slice(0,7))); const monthTotal=monthSales.reduce((a,s)=>a+s.net,0);
- const submit=async(e:React.FormEvent)=>{e.preventDefault(); try{await window.api.saveSale({...form,supplierId:Number(form.supplierId),categoryId:Number(form.categoryId),quantity:Number(form.quantity),unitPrice:Number(form.unitPrice),discount:Number(form.discount)});setForm({...form,product:'',quantity:'1',unitPrice:'',discount:'0',notes:''});await refresh();setMessage('Venda registrada com sucesso.');setTimeout(()=>setMessage(''),3000);}catch(err:any){setMessage(err.message||'Não foi possível salvar.');}};
- const loadReport=async()=>setReportRows(await window.api.report(start,end));
- const reportText=()=>{let text=`FECHAMENTO DE VENDAS\nPeríodo: ${start.split('-').reverse().join('/')} a ${end.split('-').reverse().join('/')}\n\n`;let grand=0;const suppliers=[...new Set(reportRows.map(r=>r.supplier_name))];for(const sup of suppliers){text+=`${sup.toUpperCase()}\n`;const subset=reportRows.filter(r=>r.supplier_name===sup);const cats=[...new Set(subset.map(r=>r.category_name))];let sub=0;for(const cat of cats){text+=`  ${cat.toUpperCase()}\n`;subset.filter(r=>r.category_name===cat).forEach(r=>{const net=r.net;sub+=net;text+=`    ${r.product} — ${r.quantity} un. — Bruto ${money(r.quantity*r.unit_price)} — Desconto ${money(r.discount)} — Líquido ${money(net)}\n`;});}text+=`Subtotal ${sup}: ${money(sub)}\n\n`;grand+=sub;}text+=`TOTAL GERAL: ${money(grand)}`;return text;};
- const copyReport=async()=>{await navigator.clipboard.writeText(reportText());setMessage('Relatório copiado. Agora você pode colar no WhatsApp.');setTimeout(()=>setMessage(''),3500);};
- const nav=[['dashboard','Visão geral',LayoutDashboard],['new','Nova venda',PlusCircle],['sales','Lançamentos',ClipboardList],['report','Relatórios',CalendarDays],['settings','Cadastros',Settings]] as const;
- return <div className="shell"><aside className="sidebar"><div className="brand"><div className="brandIcon">FV</div><div><b>Fechamento</b><small>CONTROLE DE VENDAS</small></div></div><nav>{nav.map(([id,label,Icon])=><button key={id} className={tab===id?'nav active':'nav'} onClick={()=>setTab(id)}><Icon size={18}/>{label}</button>)}</nav><div className="sideBottom"><div className="offline"><span/> Banco local ativo</div><small>Versão 1.0.0</small></div></aside>
- <main className="main"><header><div><div className="eyebrow">PAINEL DE CONTROLE</div><h1>{nav.find(n=>n[0]===tab)?.[1]}</h1></div><div className="headerRight"><span className="dateTag"><CalendarDays size={15}/>{new Date().toLocaleDateString('pt-BR')}</span></div></header>
- {message&&<div className="toast"><CheckCircle2 size={16}/>{message}</div>}
- {tab==='dashboard'&&<><section className="welcome"><div><span className="eyebrow">ACOMPANHAMENTO</span><h2>Seu fechamento, sem complicação.</h2><p>Registre as vendas e acompanhe os resultados por fornecedor.</p></div><button className="primary" onClick={()=>setTab('new')}><PlusCircle size={17}/> Registrar venda</button></section><div className="stats"><Stat icon={<Wallet/>} label="VENDIDO HOJE" value={money(todayTotal)} hint={`${todaySales.length} lançamento(s)`}/><Stat icon={<TrendingUp/>} label="VENDIDO NO MÊS" value={money(monthTotal)} hint={`${monthSales.length} lançamento(s)`}/><Stat icon={<Boxes/>} label="ITENS NO HISTÓRICO" value={String(sales.reduce((a,s)=>a+s.quantity,0))} hint="Quantidade acumulada"/></div><section className="panel"><div className="panelHead"><div><h3>Vendas recentes</h3><p>Últimos lançamentos registrados</p></div><button className="textBtn" onClick={()=>setTab('sales')}>Ver todos →</button></div><SalesTable sales={sales.slice(0,7)} onDelete={async id=>{if(confirm('Excluir este lançamento?')){await window.api.deleteSale(id);refresh();}}}/></section></>}
- {tab==='new'&&<section className="panel formPanel"><div className="panelHead"><div><h3>Novo lançamento</h3><p>Informe os dados da venda. O total será calculado automaticamente.</p></div><span className="pill">Novo registro</span></div><form onSubmit={submit}><div className="formGrid"><Field label="Data da venda"><input type="date" value={form.date} onChange={e=>setForm({...form,date:e.target.value})} required/></Field><Field label="Nome do produto"><input placeholder="Ex.: Whey Protein 900g" value={form.product} onChange={e=>setForm({...form,product:e.target.value})} required/></Field><Field label="Fornecedor"><select value={form.supplierId} onChange={e=>setForm({...form,supplierId:e.target.value})} required><option value="">Selecione o fornecedor</option>{data.suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></Field><Field label="Tipo / categoria"><select value={form.categoryId} onChange={e=>setForm({...form,categoryId:e.target.value})} required><option value="">Selecione a categoria</option>{data.categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></Field><Field label="Quantidade"><input type="number" min="0.01" step="0.01" value={form.quantity} onChange={e=>setForm({...form,quantity:e.target.value})} required/></Field><Field label="Valor unitário (R$)"><input type="number" min="0" step="0.01" placeholder="0,00" value={form.unitPrice} onChange={e=>setForm({...form,unitPrice:e.target.value})} required/></Field><Field label="Desconto (R$)"><input type="number" min="0" step="0.01" value={form.discount} onChange={e=>setForm({...form,discount:e.target.value})}/></Field><Field label="Observações (opcional)"><input placeholder="Detalhes adicionais" value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})}/></Field></div><div className="calc"><div><small>VALOR BRUTO</small><b>{money(cents(Number(form.quantity)*Number(form.unitPrice)))}</b></div><div><small>DESCONTO</small><b className="discount">− {money(cents(Number(form.discount)))}</b></div><div className="net"><small>VALOR LÍQUIDO</small><strong>{money(cents(Number(form.quantity)*Number(form.unitPrice))-cents(Number(form.discount)))}</strong></div></div><div className="formActions"><button type="button" className="secondary" onClick={()=>setForm({...form,date:today(),product:'',quantity:'1',unitPrice:'',discount:'0',notes:''})}>Limpar</button><button className="primary" type="submit"><PlusCircle size={17}/> Salvar lançamento</button></div></form></section>}
- {tab==='sales'&&<section className="panel"><div className="panelHead"><div><h3>Todos os lançamentos</h3><p>Consulte, filtre e exclua registros.</p></div></div><div className="filters"><div className="search"><Search size={16}/><input placeholder="Buscar produto ou fornecedor..." value={query} onChange={e=>setQuery(e.target.value)}/></div><select value={supplierFilter} onChange={e=>setSupplierFilter(e.target.value)}><option value="all">Todos fornecedores</option>{data.suppliers.map(s=><option value={s.id} key={s.id}>{s.name}</option>)}</select><select value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)}><option value="all">Todas categorias</option>{data.categories.map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</select></div><SalesTable sales={filtered} onDelete={async id=>{if(confirm('Excluir este lançamento?')){await window.api.deleteSale(id);refresh();}}}/></section>}
- {tab==='report'&&<section className="panel"><div className="panelHead"><div><h3>Relatório de fechamento</h3><p>Escolha o período para consolidar por fornecedor e categoria.</p></div></div><div className="reportFilters"><Field label="Data inicial"><input type="date" value={start} onChange={e=>setStart(e.target.value)}/></Field><Field label="Data final"><input type="date" value={end} onChange={e=>setEnd(e.target.value)}/></Field><button className="primary alignEnd" onClick={loadReport}>Gerar fechamento</button></div>{reportRows.length>0?<><div className="reportSummary"><div><small>TOTAL DO PERÍODO</small><strong>{money(reportRows.reduce((a,s)=>a+s.net,0))}</strong></div><div><small>LANÇAMENTOS</small><strong>{reportRows.length}</strong></div></div><pre className="reportPreview">{reportText()}</pre><button className="primary" onClick={copyReport}><Copy size={16}/> Copiar relatório para WhatsApp</button></>:<div className="empty"><ClipboardList size={28}/><b>Nenhum relatório gerado</b><span>Selecione as datas e clique em “Gerar fechamento”.</span></div>}</section>}
- {tab==='settings'&&<SettingsPanel data={data} refresh={refresh} onBackup={async()=>{const ok=await window.api.backup();if(ok)setMessage('Backup salvo com sucesso.');}}/>}
- <footer>Fechamento de Vendas <span>•</span> Seus dados ficam armazenados neste computador.</footer></main></div>
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { CalendarDays, ClipboardList, LayoutDashboard, PlusCircle, Settings } from 'lucide-react';
+import type { Option, Sale } from '../shared/types';
+import { api, errorMessage } from './api';
+import { Toast, ToastState } from './components/ui';
+import Dashboard from './pages/Dashboard';
+import SaleForm from './pages/SaleForm';
+import SalesList from './pages/SalesList';
+import Reports from './pages/Reports';
+import SettingsPage from './pages/Settings';
+
+export type Tab = 'dashboard' | 'new' | 'sales' | 'report' | 'settings';
+export type Lookups = { suppliers: Option[]; categories: Option[] };
+
+/** Contexto comum passado às páginas. */
+export interface Ctx {
+  lookups: Lookups;
+  version: number; // incrementa a cada alteração de dados para recarregar as telas
+  changed: () => void;
+  notify: (text: string, kind?: 'success' | 'error') => void;
+  fail: (err: unknown) => void;
+  go: (tab: Tab) => void;
+  edit: (sale: Sale) => void;
 }
-function Stat({icon,label,value,hint}:{icon:any;label:string;value:string;hint:string}){return <div className="stat"><div className="statTop"><span>{label}</span><i>{icon}</i></div><strong>{value}</strong><small>{hint}</small></div>}
-function Field({label,children}:{label:string;children:any}){return <label className="field"><span>{label}</span>{children}</label>}
-function SalesTable({sales,onDelete}:{sales:Sale[];onDelete:(id:number)=>void}){return <div className="tableWrap"><table><thead><tr><th>DATA</th><th>PRODUTO</th><th>FORNECEDOR</th><th>CATEGORIA</th><th>QTD.</th><th>VALOR LÍQUIDO</th><th></th></tr></thead><tbody>{sales.map(s=><tr key={s.id}><td>{s.sale_date.split('-').reverse().join('/')}</td><td><b>{s.product}</b></td><td>{s.supplier_name}</td><td><span className="category">{s.category_name}</span></td><td>{s.quantity}</td><td className="amount">{money(s.net)}</td><td><button className="iconBtn" title="Excluir" onClick={()=>onDelete(s.id)}><Trash2 size={15}/></button></td></tr>)}</tbody></table>{sales.length===0&&<div className="empty">Nenhum lançamento encontrado.</div>}</div>}
-function SettingsPanel({data,refresh,onBackup}:{data:any;refresh:()=>void;onBackup:()=>void}){const [cat,setCat]=useState('');const [sup,setSup]=useState('');return <div className="settingsGrid"><section className="panel"><div className="panelHead"><div><h3>Fornecedores</h3><p>Origem das vendas registradas.</p></div></div>{data.suppliers.map((s:Option)=><div className="settingRow" key={s.id}><span>{s.name}</span><span className="pill">Ativo</span></div>)}<form className="inlineAdd" onSubmit={async e=>{e.preventDefault();await window.api.addSupplier(sup);setSup('');refresh();}}><input placeholder="Novo fornecedor" value={sup} onChange={e=>setSup(e.target.value)}/><button className="secondary">Adicionar</button></form></section><section className="panel"><div className="panelHead"><div><h3>Tipos de item</h3><p>Categorias independentes dos fornecedores.</p></div></div>{data.categories.map((c:Option)=><div className="settingRow" key={c.id}><span>{c.name}</span><span className="pill">Ativa</span></div>)}<form className="inlineAdd" onSubmit={async e=>{e.preventDefault();await window.api.addCategory(cat);setCat('');refresh();}}><input placeholder="Nova categoria" value={cat} onChange={e=>setCat(e.target.value)}/><button className="secondary">Adicionar</button></form></section><section className="panel backupPanel"><div className="panelHead"><div><h3>Backup dos dados</h3><p>Salve uma cópia do banco de dados em outro local.</p></div><Download/></div><button className="primary" onClick={onBackup}>Exportar backup SQLite</button></section></div>}
+
+const NAV = [
+  ['dashboard', 'Visão geral', LayoutDashboard],
+  ['new', 'Nova venda', PlusCircle],
+  ['sales', 'Lançamentos', ClipboardList],
+  ['report', 'Relatórios', CalendarDays],
+  ['settings', 'Cadastros e backup', Settings],
+] as const;
+
+export default function App() {
+  const [tab, setTab] = useState<Tab>('dashboard');
+  const [lookups, setLookups] = useState<Lookups>({ suppliers: [], categories: [] });
+  const [version, setVersion] = useState(0);
+  const [toast, setToast] = useState<ToastState>(null);
+  const [editing, setEditing] = useState<Sale | null>(null);
+  const [appVersion, setAppVersion] = useState('');
+  const timer = useRef<number>();
+
+  const notify = useCallback((text: string, kind: 'success' | 'error' = 'success') => {
+    setToast({ text, kind });
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setToast(null), kind === 'error' ? 7000 : 3500);
+  }, []);
+  const fail = useCallback((err: unknown) => notify(errorMessage(err), 'error'), [notify]);
+  const changed = useCallback(() => setVersion((v) => v + 1), []);
+
+  useEffect(() => {
+    api.lookups().then(setLookups).catch(fail);
+  }, [version, fail]);
+  useEffect(() => {
+    api.appInfo().then((i) => setAppVersion(i.version)).catch(() => undefined);
+  }, []);
+
+  const go = (t: Tab) => {
+    if (t !== 'new') setEditing(null);
+    setTab(t);
+  };
+  const ctx: Ctx = { lookups, version, changed, notify, fail, go, edit: (s) => { setEditing(s); setTab('new'); } };
+  const title = editing && tab === 'new' ? 'Editar venda' : NAV.find((n) => n[0] === tab)?.[1];
+
+  return (
+    <div className="shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brandIcon">FV</div>
+          <div><b>Fechamento</b><small>CONTROLE DE VENDAS</small></div>
+        </div>
+        <nav>
+          {NAV.map(([id, label, Icon]) => (
+            <button key={id} className={tab === id ? 'nav active' : 'nav'} onClick={() => go(id)}>
+              <Icon size={18} />{label}
+            </button>
+          ))}
+        </nav>
+        <div className="sideBottom">
+          <div className="offline"><span /> Banco local ativo</div>
+          <small>Versão {appVersion}</small>
+        </div>
+      </aside>
+      <main className="main">
+        <header>
+          <div><div className="eyebrow">PAINEL DE CONTROLE</div><h1>{title}</h1></div>
+          <div className="headerRight">
+            <span className="dateTag"><CalendarDays size={15} />{new Date().toLocaleDateString('pt-BR')}</span>
+          </div>
+        </header>
+        <Toast toast={toast} onClose={() => setToast(null)} />
+        {tab === 'dashboard' && <Dashboard ctx={ctx} />}
+        {tab === 'new' && (
+          <SaleForm
+            key={editing?.id ?? 'new'}
+            ctx={ctx}
+            editing={editing}
+            onDone={() => { if (editing) { setEditing(null); setTab('sales'); } }}
+          />
+        )}
+        {tab === 'sales' && <SalesList ctx={ctx} />}
+        {tab === 'report' && <Reports ctx={ctx} />}
+        {tab === 'settings' && <SettingsPage ctx={ctx} />}
+        <footer>Fechamento de Vendas <span>•</span> Seus dados ficam armazenados neste computador.</footer>
+      </main>
+    </div>
+  );
+}
