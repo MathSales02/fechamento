@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CalendarDays, ClipboardList, LayoutDashboard, PlusCircle, Settings } from 'lucide-react';
+import { CalendarDays, ClipboardList, LayoutDashboard, Plus, PlusCircle, Settings } from 'lucide-react';
 import type { Option, Sale } from '../shared/types';
 import { api, errorMessage } from './api';
 import { Toast, ToastState } from './components/ui';
@@ -63,18 +63,19 @@ export default function App() {
   };
   const ctx: Ctx = { lookups, version, changed, notify, fail, go, edit: (s) => { setEditing(s); setTab('new'); } };
   const title = editing && tab === 'new' ? 'Editar venda' : NAV.find((n) => n[0] === tab)?.[1];
+  const today = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
   return (
     <div className="shell">
       <aside className="sidebar">
         <div className="brand">
           <div className="brandIcon">FV</div>
-          <div><b>Fechamento</b><small>CONTROLE DE VENDAS</small></div>
+          <div><b>Fechamento</b><small>Controle de vendas</small></div>
         </div>
         <nav>
           {NAV.map(([id, label, Icon]) => (
             <button key={id} className={tab === id ? 'nav active' : 'nav'} onClick={() => go(id)}>
-              <Icon size={18} />{label}
+              <Icon size={16} strokeWidth={1.75} />{label}
             </button>
           ))}
         </nav>
@@ -86,10 +87,13 @@ export default function App() {
       </aside>
       <main className="main">
         <header>
-          <div><div className="eyebrow">PAINEL DE CONTROLE</div><h1>{title}</h1></div>
-          <div className="headerRight">
-            <span className="dateTag"><CalendarDays size={15} />{new Date().toLocaleDateString('pt-BR')}</span>
+          <div>
+            <h1>{title}</h1>
+            <p className="today">{today.charAt(0).toUpperCase() + today.slice(1)}</p>
           </div>
+          {tab !== 'new' && (
+            <button className="primary" onClick={() => go('new')}><Plus size={16} strokeWidth={1.75} /> Registrar venda</button>
+          )}
         </header>
         <Toast toast={toast} onClose={() => setToast(null)} />
         <UpdateBanner status={update} />
@@ -105,7 +109,7 @@ export default function App() {
         {tab === 'sales' && <SalesList ctx={ctx} />}
         {tab === 'report' && <Reports ctx={ctx} />}
         {tab === 'settings' && <SettingsPage ctx={ctx} />}
-        <footer>Fechamento de Vendas <span>•</span> Seus dados ficam armazenados neste computador.</footer>
+        <footer>Seus dados ficam neste computador, no banco local do aplicativo</footer>
       </main>
     </div>
   );

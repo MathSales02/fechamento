@@ -1,5 +1,4 @@
 import { FormEvent, useRef, useState } from 'react';
-import { PlusCircle, Save } from 'lucide-react';
 import type { Option, Sale } from '../../shared/types';
 import { grossCents, localDate, money, parseDecimal, toCents, toInputDecimal } from '../../shared/format';
 import { api } from '../api';
@@ -57,7 +56,7 @@ export default function SaleForm({ ctx, editing, onDone }: { ctx: Ctx; editing: 
         editing?.id,
       );
       ctx.changed();
-      ctx.notify(editing ? 'Lançamento atualizado.' : 'Venda registrada com sucesso.');
+      ctx.notify(editing ? 'Lançamento atualizado' : 'Venda registrada');
       if (editing) onDone();
       else {
         setForm(blank(form)); // mantém data, fornecedor e categoria para agilizar lançamentos em sequência
@@ -75,9 +74,9 @@ export default function SaleForm({ ctx, editing, onDone }: { ctx: Ctx; editing: 
       <div className="panelHead">
         <div>
           <h3>{editing ? 'Editar lançamento' : 'Novo lançamento'}</h3>
-          <p>Informe os dados da venda. O total é calculado automaticamente. Use vírgula para centavos (ex.: 129,90).</p>
+          <p>Use vírgula para os centavos, como em 129,90</p>
         </div>
-        <span className="pill">{editing ? `Lançamento #${editing.id}` : 'Novo registro'}</span>
+        {editing && <span className="meta">Lançamento #{editing.id}</span>}
       </div>
       <form onSubmit={submit}>
         <div className="formGrid">
@@ -101,9 +100,9 @@ export default function SaleForm({ ctx, editing, onDone }: { ctx: Ctx; editing: 
           <Field label="Observações (opcional)"><input placeholder="Detalhes adicionais" maxLength={500} value={form.notes} onChange={set('notes')} /></Field>
         </div>
         <div className="calc">
-          <div><small>VALOR BRUTO</small><b>{money(gross)}</b></div>
-          <div><small>DESCONTO</small><b className="discount">− {money(discount)}</b></div>
-          <div className="net"><small>VALOR LÍQUIDO (A REPASSAR)</small><strong className={net < 0 ? 'neg' : ''}>{money(net)}</strong></div>
+          <div><small>Bruto</small><b className="figure">{money(gross)}</b></div>
+          <div><small>Desconto</small><b className="figure">− {money(discount)}</b></div>
+          <div className="net"><small>Líquido a repassar</small><strong className={`figure ${net < 0 ? 'neg' : ''}`}>{money(net)}</strong></div>
         </div>
         {invalid && (form.unitPrice || form.discount) && <p className="formError">{invalid}</p>}
         <div className="formActions">
@@ -113,7 +112,7 @@ export default function SaleForm({ ctx, editing, onDone }: { ctx: Ctx; editing: 
             <button type="button" className="secondary" onClick={() => setForm(blank())}>Limpar</button>
           )}
           <button className="primary" type="submit" disabled={saving}>
-            {editing ? <><Save size={17} /> Salvar alterações</> : <><PlusCircle size={17} /> Salvar lançamento</>}
+            {editing ? <>Salvar alterações</> : <>Salvar lançamento</>}
           </button>
         </div>
       </form>

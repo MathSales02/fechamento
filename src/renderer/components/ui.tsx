@@ -9,18 +9,18 @@ export function Toast({ toast, onClose }: { toast: ToastState; onClose: () => vo
   if (!toast) return null;
   return (
     <div className={`toast ${toast.kind}`} role={toast.kind === 'error' ? 'alert' : 'status'}>
-      {toast.kind === 'error' ? <AlertTriangle size={16} /> : <CheckCircle2 size={16} />}
+      {toast.kind === 'error' ? <AlertTriangle size={16} strokeWidth={1.75} /> : <CheckCircle2 size={16} strokeWidth={1.75} />}
       <span>{toast.text}</span>
-      <button className="iconBtn" onClick={onClose} title="Fechar"><X size={14} /></button>
+      <button className="iconBtn" onClick={onClose} title="Fechar"><X size={16} strokeWidth={1.75} /></button>
     </div>
   );
 }
 
-export function Stat({ icon, label, value, hint }: { icon: ReactNode; label: string; value: string; hint: string }) {
+export function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
     <div className="stat">
-      <div className="statTop"><span>{label}</span><i>{icon}</i></div>
-      <strong>{value}</strong>
+      <span className="statLabel">{label}</span>
+      <strong className="figure">{value}</strong>
       <small>{hint}</small>
     </div>
   );
@@ -42,36 +42,36 @@ export function SalesTable({ sales, onEdit, onDelete, showNotes, compact }: { sa
       <table>
         <thead>
           <tr>
-            <th>DATA</th><th>PRODUTO</th><th>FORNECEDOR</th><th>CATEGORIA</th>
-            <th className="r">QTD.</th>{!compact && <><th className="r">UNITÁRIO</th><th className="r">DESCONTO</th></>}<th className="r">VALOR LÍQUIDO</th>
+            <th>Data</th><th>Produto</th><th>Fornecedor</th>{!compact && <th>Categoria</th>}
+            <th className="r">Qtd.</th>{!compact && <><th className="r">Unitário</th><th className="r">Desconto</th></>}<th className="r">Líquido</th>
             {(onEdit || onDelete) && <th />}
           </tr>
         </thead>
         <tbody>
           {sales.map((s) => (
             <tr key={s.id}>
-              <td>{brDate(s.sale_date)}</td>
+              <td className="num muted">{brDate(s.sale_date)}</td>
               <td>
-                <b>{s.product}</b>
+                <span className="strong cut" title={s.product}>{s.product}</span>
                 {showNotes && s.notes && <div className="note">{s.notes}</div>}
               </td>
-              <td>{s.supplier_name}</td>
-              <td><span className="category">{s.category_name}</span></td>
-              <td className="r">{formatQty(s.quantity)}</td>
-              {!compact && <td className="r">{money(s.unit_price)}</td>}
-              {!compact && <td className="r muted">{s.discount ? `− ${money(s.discount)}` : '—'}</td>}
-              <td className="amount r">{money(s.net)}</td>
+              <td><span className="cut" title={s.supplier_name}>{s.supplier_name}</span></td>
+              {!compact && <td><span className="category">{s.category_name}</span></td>}
+              <td className="r num">{formatQty(s.quantity)}</td>
+              {!compact && <td className="r num">{money(s.unit_price)}</td>}
+              {!compact && <td className="r num muted">{s.discount ? `− ${money(s.discount)}` : '—'}</td>}
+              <td className="r num strong">{money(s.net)}</td>
               {(onEdit || onDelete) && (
                 <td className="actions">
-                  {onEdit && <button className="iconBtn" title="Editar" onClick={() => onEdit(s)}><Pencil size={15} /></button>}
-                  {onDelete && <button className="iconBtn danger" title="Excluir" onClick={() => onDelete(s)}><Trash2 size={15} /></button>}
+                  {onEdit && <button className="iconBtn" title="Editar" onClick={() => onEdit(s)}><Pencil size={16} strokeWidth={1.75} /></button>}
+                  {onDelete && <button className="iconBtn danger" title="Excluir" onClick={() => onDelete(s)}><Trash2 size={16} strokeWidth={1.75} /></button>}
                 </td>
               )}
             </tr>
           ))}
         </tbody>
       </table>
-      {sales.length === 0 && <div className="empty">Nenhum lançamento encontrado.</div>}
+      {sales.length === 0 && <div className="empty">Nenhum lançamento encontrado</div>}
     </div>
   );
 }

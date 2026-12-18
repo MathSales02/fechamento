@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, RefreshCw, Sparkles } from 'lucide-react';
+import { Download, RefreshCw } from 'lucide-react';
 import type { UpdateStatus } from '../../shared/types';
 import { api } from '../api';
 
@@ -24,12 +24,11 @@ export function UpdateBanner({ status }: { status: UpdateStatus }) {
   if (status.state !== 'downloaded') return null;
   return (
     <div className="updateBanner">
-      <Sparkles size={18} />
       <div>
         <b>Nova versão {status.version} disponível</b>
-        <span>A atualização já foi baixada. Seus dados são preservados.</span>
+        <span>Já baixada. Seus dados são preservados</span>
       </div>
-      <button className="primary" onClick={installNow}><RefreshCw size={16} /> Reiniciar e atualizar</button>
+      <button className="primary" onClick={installNow}><RefreshCw size={16} strokeWidth={1.75} /> Reiniciar e atualizar</button>
     </div>
   );
 }
@@ -37,8 +36,8 @@ export function UpdateBanner({ status }: { status: UpdateStatus }) {
 /** Indicador discreto na barra lateral. */
 export function UpdateSideStatus({ status }: { status: UpdateStatus }) {
   if (status.state === 'downloading')
-    return <div className="sideUpdate"><Download size={13} /> Baixando atualização {status.percent ?? 0}%</div>;
+    return <div className="sideUpdate"><Download size={16} strokeWidth={1.75} /> Baixando atualização {status.percent ?? 0}%</div>;
   if (status.state === 'downloaded')
-    return <button className="sideUpdate ready" onClick={installNow}><RefreshCw size={13} /> Atualizar para {status.version}</button>;
+    return <button className="sideUpdate ready" onClick={installNow}><RefreshCw size={16} strokeWidth={1.75} /> Atualizar para {status.version}</button>;
   return null;
 }

@@ -159,7 +159,7 @@ export function reportHtml(r: Report): string {
   header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #f97316;padding-bottom:10px;margin-bottom:16px}
   h1{font-size:20px;margin:0}header p{margin:4px 0 0;color:#6b7280}.total{text-align:right}.total b{display:block;font-size:20px;color:#15803d}
   h2{font-size:13px;margin:18px 0 6px;display:flex;justify-content:space-between;background:#fff7ed;padding:6px 8px;border-left:4px solid #f97316}h2 span{color:#15803d}
-  h3{font-size:12px;margin:16px 0 6px}table{width:100%;border-collapse:collapse}th{text-align:left;font-size:9px;text-transform:uppercase;color:#6b7280;border-bottom:1px solid #d1d5db;padding:5px 6px}
+  h3{font-size:12px;margin:16px 0 6px}table{width:100%;border-collapse:collapse}th{text-align:left;font-size:10px;font-weight:500;color:#6b7280;border-bottom:1px solid #d1d5db;padding:5px 6px}
   td{padding:5px 6px;border-bottom:1px solid #eef0f3}tfoot td{font-weight:700;border-top:1px solid #9ca3af;background:#f9fafb}.r{text-align:right;white-space:nowrap}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.sup{break-inside:auto}tr{break-inside:avoid}footer{margin-top:20px;color:#9ca3af;font-size:9px;text-align:center}
   </style></head><body>

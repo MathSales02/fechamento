@@ -26,7 +26,7 @@ export const getUpdateStatus = () => status;
 export function initUpdater(windowGetter: () => BrowserWindow | null) {
   getWindow = windowGetter;
   if (!app.isPackaged) {
-    status = { state: 'disabled', message: 'Atualização automática disponível apenas no aplicativo instalado.' };
+    status = { state: 'disabled', message: 'Atualização automática disponível apenas no aplicativo instalado' };
     return;
   }
   autoUpdater.autoDownload = true;
@@ -42,9 +42,9 @@ export function initUpdater(windowGetter: () => BrowserWindow | null) {
     const msg = String(err?.message || err);
     // Sem internet não é erro para o usuário, a menos que ele tenha pedido a verificação.
     if (OFFLINE.test(msg)) {
-      set({ state: manualCheck ? 'error' : 'idle', message: 'Sem conexão com a internet. Tente novamente quando estiver online.' });
+      set({ state: manualCheck ? 'error' : 'idle', message: 'Sem conexão com a internet, tente quando estiver online' });
     } else {
-      set({ state: 'error', message: 'Não foi possível verificar atualizações agora.' });
+      set({ state: 'error', message: 'Não foi possível verificar atualizações agora' });
       console.error('[updater]', msg);
     }
   });

@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { Check, DatabaseBackup, Download, FolderOpen, Pencil, RefreshCw, RotateCcw, Sparkles, Trash2, Upload, X } from 'lucide-react';
+import { Check, Download, FolderOpen, Pencil, RefreshCw, RotateCcw, Trash2, Upload, X } from 'lucide-react';
 import { installNow, useUpdateStatus } from '../components/UpdateBanner';
 import type { AppInfo, BackupInfo, Option } from '../../shared/types';
 import { api } from '../api';
@@ -21,10 +21,10 @@ function LookupPanel({ ctx, kind, items }: { ctx: Ctx; kind: Kind; items: Option
   };
   const add = async (e: FormEvent) => {
     e.preventDefault();
-    if (await act(() => fns.add(name), isSup ? 'Fornecedor adicionado.' : 'Categoria adicionada.')) setName('');
+    if (await act(() => fns.add(name), isSup ? 'Fornecedor adicionado' : 'Categoria adicionada')) setName('');
   };
   const saveEdit = async () => {
-    if (editId && (await act(() => fns.update(editId, { name: editName }), 'Nome atualizado.'))) setEditId(null);
+    if (editId && (await act(() => fns.update(editId, { name: editName }), 'Nome atualizado'))) setEditId(null);
   };
 
   return (
@@ -32,7 +32,7 @@ function LookupPanel({ ctx, kind, items }: { ctx: Ctx; kind: Kind; items: Option
       <div className="panelHead">
         <div>
           <h3>{isSup ? 'Fornecedores' : 'Tipos de item'}</h3>
-          <p>{isSup ? 'Para quem o valor das vendas é repassado.' : 'Categorias independentes dos fornecedores.'} Itens inativos não aparecem em novas vendas, mas continuam nos relatórios.</p>
+          <p>{isSup ? 'Para quem o valor das vendas é repassado' : 'Independentes dos fornecedores'}. Inativos somem das novas vendas e continuam nos relatórios</p>
         </div>
       </div>
       {items.map((o) => (
@@ -40,24 +40,24 @@ function LookupPanel({ ctx, kind, items }: { ctx: Ctx; kind: Kind; items: Option
           {editId === o.id ? (
             <form className="inlineEdit" onSubmit={(e) => { e.preventDefault(); saveEdit(); }}>
               <input autoFocus value={editName} maxLength={80} onChange={(e) => setEditName(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setEditId(null)} />
-              <button className="iconBtn ok" title="Salvar"><Check size={15} /></button>
-              <button type="button" className="iconBtn" title="Cancelar" onClick={() => setEditId(null)}><X size={15} /></button>
+              <button className="iconBtn ok" title="Salvar"><Check size={16} strokeWidth={1.75} /></button>
+              <button type="button" className="iconBtn" title="Cancelar" onClick={() => setEditId(null)}><X size={16} strokeWidth={1.75} /></button>
             </form>
           ) : (
             <>
-              <span>{o.name}<small>{o.sales_count} lançamento(s)</small></span>
+              <span>{o.name}<small>{o.sales_count} {o.sales_count === 1 ? 'lançamento' : 'lançamentos'}</small></span>
               <div className="rowActions">
                 <button className={`pill toggle ${o.active ? 'on' : ''}`} title="Clique para ativar/desativar" onClick={() => act(() => fns.update(o.id, { active: !o.active }))}>
                   {o.active ? (isSup ? 'Ativo' : 'Ativa') : isSup ? 'Inativo' : 'Inativa'}
                 </button>
-                <button className="iconBtn" title="Renomear" onClick={() => { setEditId(o.id); setEditName(o.name); }}><Pencil size={14} /></button>
+                <button className="iconBtn" title="Renomear" onClick={() => { setEditId(o.id); setEditName(o.name); }}><Pencil size={16} strokeWidth={1.75} /></button>
                 <button
                   className="iconBtn danger"
                   title={o.sales_count ? 'Possui lançamentos: desative em vez de excluir' : 'Excluir'}
                   disabled={!!o.sales_count}
-                  onClick={() => window.confirm(`Excluir "${o.name}"?`) && act(() => fns.del(o.id), 'Cadastro excluído.')}
+                  onClick={() => window.confirm(`Excluir "${o.name}"?`) && act(() => fns.del(o.id), 'Cadastro excluído')}
                 >
-                  <Trash2 size={14} />
+                  <Trash2 size={16} strokeWidth={1.75} />
                 </button>
               </div>
             </>
@@ -86,33 +86,33 @@ function BackupPanel({ ctx }: { ctx: Ctx }) {
   return (
     <section className="panel backupPanel">
       <div className="panelHead">
-        <div><h3>Backup e restauração</h3><p>Um backup automático é feito a cada dia em que o aplicativo é aberto (últimos 30 dias). Guarde cópias manuais em um pendrive ou nuvem.</p></div>
-        <DatabaseBackup className="accent" />
+        <div><h3>Backup e restauração</h3><p>Um backup automático por dia de uso, guardado por 30 dias. Guarde também cópias num pendrive ou na nuvem</p></div>
+        
       </div>
       <div className="backupActions">
-        <button className="primary" onClick={async () => { try { const p = await api.backup(); if (p) { ctx.notify('Backup salvo com sucesso.'); load(); } } catch (e) { ctx.fail(e); } }}><Download size={16} /> Exportar backup</button>
-        <button className="secondary" onClick={async () => { try { await api.restore(); } catch (e) { ctx.fail(e); } }}><Upload size={16} /> Restaurar de um arquivo…</button>
-        <button className="secondary" onClick={() => api.openDataFolder().catch(ctx.fail)}><FolderOpen size={16} /> Abrir pasta de backups</button>
+        <button className="primary" onClick={async () => { try { const p = await api.backup(); if (p) { ctx.notify('Backup salvo'); load(); } } catch (e) { ctx.fail(e); } }}><Download size={16} strokeWidth={1.75} /> Exportar backup</button>
+        <button className="secondary" onClick={async () => { try { await api.restore(); } catch (e) { ctx.fail(e); } }}><Upload size={16} strokeWidth={1.75} /> Restaurar de um arquivo…</button>
+        <button className="secondary" onClick={() => api.openDataFolder().catch(ctx.fail)}><FolderOpen size={16} strokeWidth={1.75} /> Abrir pasta de backups</button>
       </div>
       <h4>Backups salvos neste computador</h4>
       {backups.length ? (
         <div className="tableWrap">
           <table>
-            <thead><tr><th>ARQUIVO</th><th>DATA</th><th className="r">TAMANHO</th><th /></tr></thead>
+            <thead><tr><th>Arquivo</th><th>Data</th><th className="r num">Tamanho</th><th /></tr></thead>
             <tbody>
               {backups.map((b) => (
                 <tr key={b.path}>
                   <td>{b.name}</td>
-                  <td>{new Date(b.modified).toLocaleString('pt-BR')}</td>
-                  <td className="r">{fmtSize(b.size)}</td>
-                  <td className="actions"><button className="textBtn" onClick={async () => { try { await api.restoreFrom(b.path); } catch (e) { ctx.fail(e); } }}><RotateCcw size={13} /> Restaurar</button></td>
+                  <td className="num muted">{new Date(b.modified).toLocaleString('pt-BR')}</td>
+                  <td className="r num">{fmtSize(b.size)}</td>
+                  <td className="actions"><button className="textBtn" onClick={async () => { try { await api.restoreFrom(b.path); } catch (e) { ctx.fail(e); } }}><RotateCcw size={16} strokeWidth={1.75} /> Restaurar</button></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       ) : (
-        <div className="empty">Nenhum backup ainda.</div>
+        <div className="empty">Nenhum backup ainda</div>
       )}
       {info && (
         <div className="appInfo">
@@ -145,8 +145,8 @@ function UpdatePanel({ ctx }: { ctx: Ctx }) {
   return (
     <section className="panel updatePanel">
       <div className="panelHead">
-        <div><h3>Atualizações</h3><p>Versão instalada: <b>{version}</b>. As novas versões são baixadas do GitHub quando houver internet; sem internet o aplicativo funciona normalmente.</p></div>
-        <Sparkles className="accent" />
+        <div><h3>Atualizações</h3><p>Versão instalada <span className="mono">{version}</span>. Novas versões chegam pelo GitHub quando há internet</p></div>
+        
       </div>
       <div className={`updateState ${status.state}`}>
         {status.state === 'downloading' && <div className="progress"><i style={{ width: `${status.percent ?? 0}%` }} /></div>}
@@ -154,10 +154,10 @@ function UpdatePanel({ ctx }: { ctx: Ctx }) {
       </div>
       <div className="backupActions">
         {status.state === 'downloaded' ? (
-          <button className="primary" onClick={installNow}><RefreshCw size={16} /> Reiniciar e atualizar</button>
+          <button className="primary" onClick={installNow}><RefreshCw size={16} strokeWidth={1.75} /> Reiniciar e atualizar</button>
         ) : (
           <button className="secondary" disabled={busy || status.state === 'disabled' || status.state === 'checking' || status.state === 'downloading'} onClick={check}>
-            <RefreshCw size={16} /> Verificar atualizações
+            <RefreshCw size={16} strokeWidth={1.75} /> Verificar atualizações
           </button>
         )}
       </div>

@@ -5,6 +5,7 @@ import { brDate, formatQty, localDate, localMonth, money } from '../../shared/fo
 import { periodLabel, reportText } from '../../shared/report';
 import { api } from '../api';
 import { Field } from '../components/ui';
+import { Receipt } from '../components/Receipt';
 import type { Ctx } from '../App';
 
 const KINDS: [ReportKind, string][] = [
@@ -44,7 +45,7 @@ export default function Reports({ ctx }: { ctx: Ctx }) {
   return (
     <section className="panel">
       <div className="panelHead">
-        <div><h3>Relatório de fechamento</h3><p>Consolidado por fornecedor e categoria. O valor líquido de cada fornecedor é o valor a repassar.</p></div>
+        <div><h3>Fechamento</h3><p>O líquido de cada fornecedor é o valor a repassar</p></div>
       </div>
       <div className="segmented">
         {KINDS.map(([k, label]) => <button key={k} className={kind === k ? 'active' : ''} onClick={() => setKind(k)}>{label}</button>)}
@@ -69,18 +70,24 @@ export default function Reports({ ctx }: { ctx: Ctx }) {
 
       {report && report.totals.count > 0 ? (
         <>
-          <div className="reportSummary">
-            <div><small>TOTAL A REPASSAR</small><strong>{money(report.totals.net)}</strong></div>
-            <div><small>BRUTO</small><b>{money(report.totals.gross)}</b></div>
-            <div><small>DESCONTOS</small><b className="discount">{money(report.totals.discount)}</b></div>
-            <div><small>LANÇAMENTOS</small><b>{report.totals.count}</b></div>
-            <div><small>ITENS</small><b>{formatQty(report.totals.quantity)}</b></div>
-            <div className="period"><small>PERÍODO</small><b>{periodLabel(report)}</b></div>
+          <div className="reportTop">
+            <Receipt
+              title={report.title.replace(/^Fechamento /, 'Fechamento ').split(' — ')[0]}
+              period={periodLabel(report)}
+              lines={report.suppliers.map((s) => ({ key: s.id, label: s.name, meta: `${s.count} ${s.count === 1 ? 'lançamento' : 'lançamentos'}${s.discount ? ` · descontos ${money(s.discount)}` : ''}`, cents: s.net }))}
+              total={report.totals.net}
+            />
+            <dl className="facts">
+              <div><dt>Bruto</dt><dd className="figure">{money(report.totals.gross)}</dd></div>
+              <div><dt>Descontos</dt><dd className="figure">{money(report.totals.discount)}</dd></div>
+              <div><dt>Lançamentos</dt><dd className="figure">{report.totals.count}</dd></div>
+              <div><dt>Itens</dt><dd className="figure">{formatQty(report.totals.quantity)}</dd></div>
+            </dl>
           </div>
           <div className="reportActions">
-            <button className="primary" onClick={async () => { await navigator.clipboard.writeText(text); ctx.notify('Relatório copiado. Agora é só colar no WhatsApp.'); }}><Copy size={16} /> Copiar para WhatsApp</button>
-            <button className="secondary" disabled={busy} onClick={() => run(() => api.exportPdf(req), 'PDF salvo.')}><FileDown size={16} /> Salvar PDF</button>
-            <button className="secondary" disabled={busy} onClick={() => run(() => api.exportCsv(req), 'Planilha CSV salva.')}><FileSpreadsheet size={16} /> Exportar CSV (Excel)</button>
+            <button className="primary" onClick={async () => { await navigator.clipboard.writeText(text); ctx.notify('Relatório copiado, é só colar no WhatsApp'); }}><Copy size={16} strokeWidth={1.75} /> Copiar para WhatsApp</button>
+            <button className="secondary" disabled={busy} onClick={() => run(() => api.exportPdf(req), 'PDF salvo')}><FileDown size={16} strokeWidth={1.75} /> Salvar PDF</button>
+            <button className="secondary" disabled={busy} onClick={() => run(() => api.exportCsv(req), 'Planilha CSV salva')}><FileSpreadsheet size={16} strokeWidth={1.75} /> Exportar CSV (Excel)</button>
             <div className="spacer" />
             <div className="segmented small">
               <button className={view === 'detail' ? 'active' : ''} onClick={() => setView('detail')}>Detalhado</button>
@@ -90,7 +97,7 @@ export default function Reports({ ctx }: { ctx: Ctx }) {
           {view === 'text' ? <pre className="reportPreview">{text}</pre> : <ReportDetail r={report} />}
         </>
       ) : (
-        <div className="empty"><ClipboardList size={28} /><b>Nenhuma venda no período</b><span>Altere as datas ou o fornecedor selecionado.</span></div>
+        <div className="empty"><ClipboardList size={20} strokeWidth={1.5} /><b>Nenhuma venda no período</b><span>Altere as datas ou o fornecedor</span></div>
       )}
     </section>
   );
@@ -103,13 +110,13 @@ function ReportDetail({ r }: { r: Report }) {
       <h4>Repasses por fornecedor</h4>
       <div className="tableWrap">
         <table>
-          <thead><tr><th>FORNECEDOR</th><th className="r">LANÇ.</th><th className="r">ITENS</th><th className="r">BRUTO</th><th className="r">DESCONTOS</th><th className="r">A REPASSAR</th></tr></thead>
+          <thead><tr><th>Fornecedor</th><th className="r num">Lanç.</th><th className="r num">Itens</th><th className="r num">Bruto</th><th className="r num">Descontos</th><th className="r num">A repassar</th></tr></thead>
           <tbody>
             {r.suppliers.map((s) => (
-              <tr key={s.id}><td><b>{s.name}</b></td><td className="r">{s.count}</td><td className="r">{formatQty(s.quantity)}</td><td className="r">{money(s.gross)}</td><td className="r muted">{money(s.discount)}</td><td className="r amount">{money(s.net)}</td></tr>
+              <tr key={s.id}><td className="strong">{s.name}</td><td className="r num">{s.count}</td><td className="r num">{formatQty(s.quantity)}</td><td className="r num">{money(s.gross)}</td><td className="r num muted">{money(s.discount)}</td><td className="r num strong">{money(s.net)}</td></tr>
             ))}
           </tbody>
-          <tfoot><tr><td>TOTAL</td><td className="r">{r.totals.count}</td><td className="r">{formatQty(r.totals.quantity)}</td><td className="r">{money(r.totals.gross)}</td><td className="r">{money(r.totals.discount)}</td><td className="r amount">{money(r.totals.net)}</td></tr></tfoot>
+          <tfoot><tr><td>Total</td><td className="r num">{r.totals.count}</td><td className="r num">{formatQty(r.totals.quantity)}</td><td className="r num">{money(r.totals.gross)}</td><td className="r num">{money(r.totals.discount)}</td><td className="r num strong">{money(r.totals.net)}</td></tr></tfoot>
         </table>
       </div>
 
@@ -117,16 +124,16 @@ function ReportDetail({ r }: { r: Report }) {
         <div>
           <h4>Por categoria</h4>
           <table>
-            <thead><tr><th>CATEGORIA</th><th className="r">ITENS</th><th className="r">LÍQUIDO</th></tr></thead>
-            <tbody>{r.byCategory.map((c) => <tr key={c.name}><td>{c.name}</td><td className="r">{formatQty(c.quantity)}</td><td className="r">{money(c.net)}</td></tr>)}</tbody>
+            <thead><tr><th>Categoria</th><th className="r num">Itens</th><th className="r num">Líquido</th></tr></thead>
+            <tbody>{r.byCategory.map((c) => <tr key={c.name}><td>{c.name}</td><td className="r num">{formatQty(c.quantity)}</td><td className="r num">{money(c.net)}</td></tr>)}</tbody>
           </table>
         </div>
         {r.byDay.length > 1 && (
           <div>
             <h4>Por dia</h4>
             <table>
-              <thead><tr><th>DATA</th><th className="r">LANÇ.</th><th className="r">LÍQUIDO</th></tr></thead>
-              <tbody>{r.byDay.map((d) => <tr key={d.date}><td>{brDate(d.date)}</td><td className="r">{d.count}</td><td className="r">{money(d.net)}</td></tr>)}</tbody>
+              <thead><tr><th>Data</th><th className="r num">Lanç.</th><th className="r num">Líquido</th></tr></thead>
+              <tbody>{r.byDay.map((d) => <tr key={d.date}><td>{brDate(d.date)}</td><td className="r num">{d.count}</td><td className="r num">{money(d.net)}</td></tr>)}</tbody>
             </table>
           </div>
         )}
@@ -134,13 +141,13 @@ function ReportDetail({ r }: { r: Report }) {
 
       {r.suppliers.map((s) => (
         <div key={s.id} className="supBlock">
-          <div className="supHead"><b>{s.name}</b><span>A repassar: <strong>{money(s.net)}</strong></span></div>
+          <div className="supHead"><span className="strong">{s.name}</span><span>A repassar <b className="figure">{money(s.net)}</b></span></div>
           <table>
-            <thead><tr>{showDate && <th>DATA</th>}<th>CATEGORIA</th><th>PRODUTO</th><th className="r">QTD.</th><th className="r">UNITÁRIO</th><th className="r">DESCONTO</th><th className="r">LÍQUIDO</th></tr></thead>
+            <thead><tr>{showDate && <th>Data</th>}<th>Categoria</th><th>Produto</th><th className="r num">Qtd.</th><th className="r num">Unitário</th><th className="r num">Desconto</th><th className="r num">Líquido</th></tr></thead>
             <tbody>
               {s.categories.flatMap((c) =>
                 c.items.map((i) => (
-                  <tr key={i.id}>{showDate && <td>{brDate(i.sale_date)}</td>}<td>{c.name}</td><td>{i.product}</td><td className="r">{formatQty(i.quantity)}</td><td className="r">{money(i.unit_price)}</td><td className="r muted">{i.discount ? money(i.discount) : '—'}</td><td className="r">{money(i.net)}</td></tr>
+                  <tr key={i.id}>{showDate && <td>{brDate(i.sale_date)}</td>}<td>{c.name}</td><td>{i.product}</td><td className="r num">{formatQty(i.quantity)}</td><td className="r num">{money(i.unit_price)}</td><td className="r num muted">{i.discount ? money(i.discount) : '—'}</td><td className="r num">{money(i.net)}</td></tr>
                 )),
               )}
             </tbody>

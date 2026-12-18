@@ -37,11 +37,11 @@ export default function SalesList({ ctx }: { ctx: Ctx }) {
   return (
     <section className="panel">
       <div className="panelHead">
-        <div><h3>Todos os lançamentos</h3><p>Consulte, filtre, edite e exclua registros.</p></div>
+        <div><h3>Todos os lançamentos</h3></div>
         {hasFilter && <button className="textBtn" onClick={() => { setQuery(''); setSupplierId(''); setCategoryId(''); setStart(''); setEnd(''); }}>Limpar filtros</button>}
       </div>
       <div className="filters">
-        <div className="search"><Search size={16} /><input placeholder="Buscar produto, fornecedor, categoria ou observação..." value={query} onChange={(e) => setQuery(e.target.value)} /></div>
+        <div className="search"><Search size={16} strokeWidth={1.75} /><input placeholder="Buscar" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
         <select value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
           <option value="">Todos fornecedores</option>
           {ctx.lookups.suppliers.map((s) => <option value={s.id} key={s.id}>{s.name}</option>)}
@@ -54,11 +54,11 @@ export default function SalesList({ ctx }: { ctx: Ctx }) {
         <input type="date" title="Até" value={end} onChange={(e) => setEnd(e.target.value)} />
       </div>
       <div className="totalsBar">
-        <span><small>LANÇAMENTOS</small><b>{total}</b></span>
-        <span><small>ITENS</small><b>{formatQty(data?.totals.quantity ?? 0)}</b></span>
-        <span><small>BRUTO</small><b>{money(data?.totals.gross ?? 0)}</b></span>
-        <span><small>DESCONTOS</small><b className="discount">{money(data?.totals.discount ?? 0)}</b></span>
-        <span><small>LÍQUIDO</small><b className="green">{money(data?.totals.net ?? 0)}</b></span>
+        <span><small>Lançamentos</small><b className="figure">{total}</b></span>
+        <span><small>Itens</small><b className="figure">{formatQty(data?.totals.quantity ?? 0)}</b></span>
+        <span><small>Bruto</small><b className="figure">{money(data?.totals.gross ?? 0)}</b></span>
+        <span><small>Descontos</small><b className="figure">{money(data?.totals.discount ?? 0)}</b></span>
+        <span><small>Líquido</small><b className="figure accentText">{money(data?.totals.net ?? 0)}</b></span>
       </div>
       <SalesTable
         sales={data?.rows ?? []}
@@ -66,14 +66,14 @@ export default function SalesList({ ctx }: { ctx: Ctx }) {
         onEdit={ctx.edit}
         onDelete={async (s) => {
           if (!confirmDeleteSale(s)) return;
-          try { await api.deleteSale(s.id); ctx.changed(); ctx.notify('Lançamento excluído.'); } catch (e) { ctx.fail(e); }
+          try { await api.deleteSale(s.id); ctx.changed(); ctx.notify('Lançamento excluído'); } catch (e) { ctx.fail(e); }
         }}
       />
       {pages > 1 && (
         <div className="pager">
-          <button className="secondary" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>← Anterior</button>
+          <button className="secondary" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>Anterior</button>
           <span>Página {page + 1} de {pages}</span>
-          <button className="secondary" disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>Próxima →</button>
+          <button className="secondary" disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>Próxima</button>
         </div>
       )}
     </section>
