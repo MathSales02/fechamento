@@ -152,7 +152,7 @@ h4 {
 }
 .sidebar nav {
   display: grid;
-  gap: 2px;
+  gap: 16px;
 }
 .nav {
   height: 36px;
@@ -617,7 +617,10 @@ td.actions {
 .filters input[type='date'],
 .search,
 .inlineAdd input,
-.inlineEdit input {
+.inlineEdit input,
+.unitForm input,
+.unitForm select,
+.convPeriod input {
   width: 100%;
   height: 36px;
   background: var(--bg);
@@ -635,6 +638,9 @@ td.actions {
 .filters input:focus,
 .inlineAdd input:focus,
 .inlineEdit input:focus,
+.unitForm input:focus,
+.unitForm select:focus,
+.convPeriod input:focus,
 .search:focus-within {
   border-color: var(--accent);
 }
@@ -1053,6 +1059,274 @@ td.actions {
     opacity: 0;
     transform: translateY(8px);
   }
+}
+
+/* ---------- Módulos no menu ---------- */
+.navGroup {
+  display: grid;
+  gap: 2px;
+}
+.navLabel {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-3);
+  padding: 0 10px 4px;
+}
+
+/* ---------- Convênios ---------- */
+.stats.four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.platformTag {
+  display: inline-block;
+  font-size: 12px;
+  line-height: 16px;
+  padding: 2px 8px;
+  border-radius: var(--r-sm);
+  background: var(--raised);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.platformTag::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin: 0 6px 1px 0;
+  vertical-align: middle;
+  background: var(--text-2);
+}
+.platformTag.totalpass::before {
+  background: var(--accent);
+}
+.checkinForm {
+  display: grid;
+  gap: 16px;
+}
+.checkinForm .segmented {
+  margin: 0;
+  justify-self: start;
+}
+.checkinGrid {
+  display: grid;
+  grid-template-columns: minmax(200px, 1.4fr) 160px 112px minmax(160px, 1.4fr) minmax(140px, 1fr) minmax(120px, 0.8fr);
+  gap: 12px;
+}
+.checkinGrid input[type='date'],
+.checkinGrid input[type='time'] {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.checkinForm .formActions {
+  margin: 0;
+}
+
+.unitBoard {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 16px;
+  align-items: start;
+}
+.unitBoard .panel {
+  margin: 0;
+}
+.unitCol.off .unitColHead h3 {
+  color: var(--text-2);
+}
+.unitColHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.unitColHead h3 {
+  font-size: 16px;
+  line-height: 24px;
+}
+.unitColHead p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+}
+.unitColHead strong {
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 500;
+}
+.unitColNote {
+  margin: 12px 0 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--text-3);
+}
+.checkinFeed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.checkinFeed li {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.checkinFeed li:last-child {
+  border-bottom: 0;
+}
+.checkinFeed .cut {
+  max-width: none;
+  white-space: nowrap;
+}
+.checkinFeed small {
+  color: var(--text-3);
+  font-size: 12px;
+}
+.checkinFeed .emptyFeed {
+  display: block;
+  color: var(--text-3);
+  border: 0;
+}
+.monthGrid .groupRow th {
+  color: var(--text-2);
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.monthGrid .sub {
+  color: var(--text-2);
+  border-left: 1px solid var(--line);
+}
+.monthGrid td.sub {
+  font-weight: 500;
+}
+.monthGrid tr.zero td {
+  color: var(--text-3);
+}
+.convPeriod {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.convPeriod input {
+  width: 168px;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.cancelledRow td {
+  color: var(--text-3) !important;
+  text-decoration: line-through;
+  text-decoration-color: rgba(237, 237, 237, 0.25);
+}
+.cancelledRow td.actions,
+.cancelledRow td:nth-last-child(2) {
+  text-decoration: none;
+}
+.unitForm {
+  display: grid;
+  grid-template-columns: 72px minmax(160px, 1.4fr) 140px 152px minmax(140px, 1fr) auto auto;
+  gap: 8px;
+  align-items: center;
+}
+.unitForm.addUnit {
+  margin-top: 16px;
+  grid-template-columns: 72px minmax(160px, 1.4fr) 140px 152px minmax(140px, 1fr) auto;
+}
+.dayInputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.dayInputs input {
+  font-family: var(--mono);
+}
+.editRow td {
+  padding-left: 0;
+}
+.hintText {
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 16px;
+  margin: 12px 0 0;
+}
+.integrationGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.integrationGrid .panel {
+  margin: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.integrationGrid .panelHead,
+.integrationGrid .hintText {
+  margin: 0;
+}
+.integrationGrid .backupActions {
+  margin: 0;
+}
+.clickRow {
+  cursor: pointer;
+}
+.syncErrors {
+  margin-top: 16px;
+  display: grid;
+  gap: 8px;
+}
+.syncErrors h4 {
+  font-size: 14px;
+}
+.syncError {
+  font-size: 13px;
+  color: var(--text-2);
+  padding: 8px 12px;
+  border-radius: var(--r-control);
+  background: var(--bg);
+  border-left: 2px solid var(--text-3);
+}
+.syncError.error {
+  border-left-color: var(--negative);
+}
+.syncError b {
+  color: var(--text);
+  font-weight: 500;
+}
+.syncError code {
+  display: block;
+  margin-top: 4px;
+  font: 12px/16px var(--mono);
+  color: var(--text-3);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.securityNote {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  color: var(--text-2);
+}
+.securityNote svg {
+  flex-shrink: 0;
+  color: var(--positive);
+  margin-top: 2px;
+}
+.securityNote b {
+  color: var(--text);
+  font-weight: 500;
+}
+.securityNote p {
+  margin: 4px 0 0;
+  font-size: 13px;
 }
 
 /* ---------- Aparência: tela de fundo ---------- */

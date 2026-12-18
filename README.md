@@ -46,6 +46,30 @@ Desinstalar o aplicativo não apaga os dados.
   - **Transparente:** usa o material Acrylic do Windows 11 (22H2 ou mais recente) e mostra a área de trabalho desfocada atrás do app.
   Os painéis com números usam um fosco mais denso e o recibo continua sólido. A preferência fica em `aparencia.json` e a imagem em `tela-de-fundo.jpg`, na pasta de dados, fora dos backups de vendas.
 
+## Gestão de Convênios
+
+Módulo independente para acompanhar os check-ins de TotalPass e Wellhub das unidades, num único computador. Não guarda CPF nem valores em dinheiro, e não mistura nada com o fechamento de vendas.
+
+- **Painel de check-ins:**
+  - registro rápido;
+  - uma coluna por unidade (Arena Gym, Arena CrossFit e Wellhub), com os check-ins do dia aparecendo à medida que são lançados;
+  - totais de hoje e do mês, com TotalPass e Wellhub separados;
+  - quadro do mês por dia e unidade.
+- **Escolha automática da unidade:** no TotalPass, os dias 1 a 15 vão para a Arena Gym e os dias 16 a 31 para a Arena CrossFit. A faixa de dias é editável em *Unidades*, e a unidade pode ser trocada no lançamento.
+- **Check-ins:**
+  - consulta por dia, mês ou período, unidade, plataforma, origem e situação;
+  - editar, cancelar, reativar e excluir (os cancelados continuam no histórico).
+- **Duplicidade:**
+  - cada check-in tem um identificador único;
+  - o app avisa se o mesmo aluno já tem check-in no mesmo dia e unidade;
+  - check-ins vindos de integração nunca entram duas vezes (índice único por plataforma e id externo).
+- **Unidades:** cadastrar, editar, ativar/desativar, plataforma, faixa de dias e código da academia na plataforma.
+- **Integrações:**
+  - situação de cada plataforma, histórico de sincronizações e erros;
+  - os provedores `TotalPassProvider` e `WellhubProvider` existem, mas ainda **não fazem chamadas**: só serão implementados a partir da documentação oficial de parceiros e com credenciais emitidas pelas plataformas;
+  - enquanto isso, o lançamento manual é o caminho;
+  - quando houver credenciais, elas ficarão criptografadas pelo Windows (`safeStorage`) num arquivo separado, fora do banco e dos backups.
+
 ## Regras de cálculo
 
 - Todos os valores são gravados em **centavos inteiros**, sem erro de arredondamento.
@@ -83,13 +107,18 @@ src/
   shared/     tipos, formatação (dinheiro/datas) e montagem do relatório (texto, CSV, HTML/PDF)
   main/       processo principal do Electron (janela, IPC, diálogos)
     db/       migrations, repositório (consultas e validações) e backup/restauração
+    convenios/  módulo Gestão de Convênios: repositório, IPC (cv:*), cofre de credenciais
+      providers/  contrato CheckinProvider, TotalPassProvider, WellhubProvider
+      sync/       motor de sincronização (normaliza, grava sem duplicar, registra histórico)
   preload/    ponte segura entre interface e processo principal
   renderer/   interface React (páginas em pages/, componentes em components/)
+    modules/convenios/  telas do módulo Gestão de Convênios
+  shared/convenios/     tipos do módulo e a estrutura única de check-in
 ```
 
 ## Dados
 
-- Banco SQLite em `%APPDATA%\fechamento-vendas-local\fechamento-vendas.sqlite`.
+- Banco SQLite em `%APPDATA%\fechamento-vendas-local\fechamento-vendas.sqlite`. Vendas e convênios ficam no mesmo arquivo, em tabelas separadas (as do módulo de convênios começam com `cv_`), e entram juntos no mesmo backup.
 - Backups em `%APPDATA%\fechamento-vendas-local\backups\`.
 - Desinstalar o aplicativo **não** apaga os dados.
 - O esquema do banco é versionado (`PRAGMA user_version`). Bancos criados pela versão 1.0.0 são atualizados automaticamente, sem perda de dados.

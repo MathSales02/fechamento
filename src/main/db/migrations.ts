@@ -8,6 +8,8 @@ import type Database from 'better-sqlite3';
  *      bancos criados pela 1.0.0 têm user_version = 0 mas já possuem essas tabelas).
  * v2 = valores bruto/líquido gravados em centavos inteiros, status ativo/inativo,
  *      updated_at, índices e saneamento de vendas órfãs.
+ * v3 = módulo Gestão de Convênios (tabelas cv_*). Só adiciona tabelas: nada do módulo de vendas muda,
+ *      e não há chave estrangeira entre os dois módulos.
  */
 const migrations: ((db: Database.Database) => void)[] = [
   // v1
@@ -50,6 +52,88 @@ const migrations: ((db: Database.Database) => void)[] = [
     };
     fix('suppliers', 'supplier_id', '(Fornecedor não identificado)');
     fix('categories', 'category_id', '(Categoria não identificada)');
+  },
+  // v3 — Gestão de Convênios
+  (db) => {
+    db.exec(`
+      CREATE TABLE cv_platforms(id TEXT PRIMARY KEY, name TEXT NOT NULL, sort INTEGER NOT NULL DEFAULT 0);
+      INSERT INTO cv_platforms(id, name, sort) VALUES ('totalpass', 'TotalPass', 1), ('wellhub', 'Wellhub', 2);
+
+      CREATE TABLE cv_units(
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL UNIQUE,
+        platform_id TEXT NOT NULL REFERENCES cv_platforms(id),
+        day_from INTEGER CHECK (day_from BETWEEN 1 AND 31),
+        day_to INTEGER CHECK (day_to BETWEEN 1 AND 31),
+        external_ref TEXT NOT NULL DEFAULT '',
+        active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TEXT);
+      -- TotalPass alterna: dias 1 a 15 na Arena Gym, 16 a 31 na Arena CrossFit.
+      INSERT INTO cv_units(code, name, platform_id, day_from, day_to) VALUES
+        ('01', 'Arena Gym', 'totalpass', 1, 15),
+        ('02', 'Arena CrossFit', 'totalpass', 16, 31),
+        ('03', 'Wellhub', 'wellhub', NULL, NULL);
+
+      CREATE TABLE cv_sync_runs(
+        id INTEGER PRIMARY KEY,
+        platform_id TEXT NOT NULL REFERENCES cv_platforms(id),
+        trigger TEXT NOT NULL CHECK (trigger IN ('manual','scheduled')),
+        started_at TEXT NOT NULL,
+        finished_at TEXT,
+        range_start TEXT,
+        range_end TEXT,
+        status TEXT NOT NULL CHECK (status IN ('running','success','partial','error')),
+        received INTEGER NOT NULL DEFAULT 0,
+        inserted INTEGER NOT NULL DEFAULT 0,
+        updated INTEGER NOT NULL DEFAULT 0,
+        duplicates INTEGER NOT NULL DEFAULT 0,
+        message TEXT NOT NULL DEFAULT '');
+      CREATE INDEX idx_cv_runs_platform ON cv_sync_runs(platform_id, started_at);
+
+      CREATE TABLE cv_sync_errors(
+        id INTEGER PRIMARY KEY,
+        run_id INTEGER NOT NULL REFERENCES cv_sync_runs(id) ON DELETE CASCADE,
+        level TEXT NOT NULL CHECK (level IN ('error','warning')),
+        code TEXT NOT NULL DEFAULT '',
+        message TEXT NOT NULL,
+        detail TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+      CREATE INDEX idx_cv_errors_run ON cv_sync_errors(run_id);
+
+      CREATE TABLE cv_checkins(
+        id INTEGER PRIMARY KEY,
+        uid TEXT NOT NULL UNIQUE,
+        unit_id INTEGER NOT NULL REFERENCES cv_units(id),
+        platform_id TEXT NOT NULL REFERENCES cv_platforms(id),
+        local_date TEXT NOT NULL,
+        local_time TEXT NOT NULL,
+        occurred_at TEXT,
+        member_name TEXT NOT NULL DEFAULT '',
+        member_ref TEXT NOT NULL DEFAULT '',
+        plan TEXT NOT NULL DEFAULT '',
+        source TEXT NOT NULL CHECK (source IN ('manual','import','api')),
+        external_id TEXT,
+        status TEXT NOT NULL DEFAULT 'valid' CHECK (status IN ('valid','cancelled')),
+        sync_run_id INTEGER REFERENCES cv_sync_runs(id),
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TEXT);
+      -- Um check-in vindo de integração nunca entra duas vezes.
+      CREATE UNIQUE INDEX ux_cv_checkins_external ON cv_checkins(platform_id, external_id) WHERE external_id IS NOT NULL;
+      CREATE INDEX idx_cv_checkins_date ON cv_checkins(local_date, unit_id);
+      CREATE INDEX idx_cv_checkins_unit ON cv_checkins(unit_id, local_date);
+
+      -- Configuração não secreta das integrações. Credenciais NUNCA ficam no banco.
+      CREATE TABLE cv_integration_settings(
+        platform_id TEXT PRIMARY KEY REFERENCES cv_platforms(id),
+        enabled INTEGER NOT NULL DEFAULT 0,
+        settings_json TEXT NOT NULL DEFAULT '{}',
+        last_cursor TEXT,
+        updated_at TEXT);
+      INSERT INTO cv_integration_settings(platform_id) VALUES ('totalpass'), ('wellhub');
+    `);
   },
 ];
 

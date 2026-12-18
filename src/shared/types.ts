@@ -1,3 +1,5 @@
+import type { ConvApi } from './convenios/types';
+
 export interface Option {
   id: number;
   name: string;
@@ -169,4 +171,6 @@ export interface Api {
   setAppearance(patch: { mode?: AppearanceMode; dim?: number }): Promise<Appearance>;
   chooseWallpaper(): Promise<Appearance | null>;
   removeWallpaper(): Promise<Appearance>;
+  /** Módulo Gestão de Convênios. */
+  convenios: ConvApi;
 }

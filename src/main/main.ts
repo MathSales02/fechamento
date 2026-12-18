@@ -9,6 +9,10 @@ import { reportCsv, reportHtml } from '../shared/report';
 import { localDate } from '../shared/format';
 import type { ReportRequest } from '../shared/types';
 import { checkForUpdates, getUpdateStatus, initUpdater, installUpdate } from './updater';
+import { createConvRepository, ConvRepository } from './convenios/repository';
+import { registerConvIpc } from './convenios/ipc';
+import { createRegistry } from './convenios/providers/registry';
+import { initCredentials } from './convenios/credentials';
 import { AppearanceError, applyToWindow, getAppearance, importWallpaper, initAppearance, removeWallpaper, setAppearance, windowBackground } from './appearance';
 
 // Datas, números e diálogos sempre em português; sem atualizações de componentes do Chromium (app 100% offline).
@@ -20,6 +24,7 @@ app.commandLine.appendSwitch('disable-component-update');
 const DB_FILE = 'fechamento-vendas.sqlite';
 let db: Database.Database;
 let repo: Repository;
+let convRepo: ConvRepository;
 let win: BrowserWindow | null = null;
 let lastAutoBackup: string | null = null;
 
@@ -32,6 +37,7 @@ function openDb() {
   db = new Database(dbPath());
   prepareDatabase(db);
   repo = createRepository(db);
+  convRepo = createConvRepository(db);
 }
 
 /** Registra um handler IPC convertendo erros em mensagens limpas para a interface. */
@@ -164,6 +170,7 @@ function registerIpc() {
       try { db.close(); } catch { /* já fechado */ }
     }),
   );
+  registerConvIpc(handle, () => convRepo, createRegistry());
   handle('appearance', () => getAppearance());
   handle('set-appearance', (patch) => {
     const a = setAppearance(patch || {});
@@ -230,6 +237,7 @@ if (!app.requestSingleInstanceLock()) {
     if (app.isPackaged) Menu.setApplicationMenu(null);
     nativeTheme.themeSource = 'dark'; // o material Acrylic segue o tema: escuro, como o app
     initAppearance(dataDir());
+    initCredentials(dataDir());
     registerIpc();
     createWindow();
     initUpdater(() => win);

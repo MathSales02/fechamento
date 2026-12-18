@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CalendarDays, ClipboardList, LayoutDashboard, Plus, PlusCircle, Settings } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { Building2, CalendarDays, ClipboardList, LayoutDashboard, ListChecks, Plug, Plus, PlusCircle, ScanLine, Settings } from 'lucide-react';
 import type { Appearance, Option, Sale } from '../shared/types';
 import { api, errorMessage } from './api';
 import { Toast, ToastState } from './components/ui';
@@ -10,9 +11,13 @@ import SalesList from './pages/SalesList';
 import Reports from './pages/Reports';
 import SettingsPage from './pages/Settings';
 import logo from './assets/logo.png';
+import ConvPanel from './modules/convenios/pages/ConvPanel';
+import ConvCheckins from './modules/convenios/pages/ConvCheckins';
+import ConvUnits from './modules/convenios/pages/ConvUnits';
+import ConvIntegrations from './modules/convenios/pages/ConvIntegrations';
 import { BRAND } from '../shared/brand';
 
-export type Tab = 'dashboard' | 'new' | 'sales' | 'report' | 'settings';
+export type Tab = 'dashboard' | 'new' | 'sales' | 'report' | 'settings' | 'cv-panel' | 'cv-checkins' | 'cv-units' | 'cv-integrations';
 export type Lookups = { suppliers: Option[]; categories: Option[] };
 
 /** Contexto comum passado às páginas. */
@@ -30,13 +35,29 @@ export interface Ctx {
 
 const SOLID: Appearance = { mode: 'solid', dim: 45, image: null, acrylicSupported: false };
 
-const NAV = [
-  ['dashboard', 'Visão geral', LayoutDashboard],
-  ['new', 'Nova venda', PlusCircle],
-  ['sales', 'Lançamentos', ClipboardList],
-  ['report', 'Relatórios', CalendarDays],
-  ['settings', 'Cadastros e backup', Settings],
-] as const;
+/** Módulos independentes: cada um tem suas telas, tabelas e canais próprios. */
+const MODULES: { label: string; items: [Tab, string, LucideIcon][] }[] = [
+  {
+    label: 'Vendas',
+    items: [
+      ['dashboard', 'Visão geral', LayoutDashboard],
+      ['new', 'Nova venda', PlusCircle],
+      ['sales', 'Lançamentos', ClipboardList],
+      ['report', 'Relatórios', CalendarDays],
+      ['settings', 'Cadastros e backup', Settings],
+    ],
+  },
+  {
+    label: 'Convênios',
+    items: [
+      ['cv-panel', 'Painel de check-ins', ScanLine],
+      ['cv-checkins', 'Check-ins', ListChecks],
+      ['cv-units', 'Unidades', Building2],
+      ['cv-integrations', 'Integrações', Plug],
+    ],
+  },
+];
+const NAV = MODULES.flatMap((m) => m.items);
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('dashboard');
@@ -89,13 +110,18 @@ export default function App() {
       <aside className="sidebar">
         <div className="brand">
           <img className="brandLogo" src={logo} alt="" />
-          <div><b>{BRAND.name}</b><small>Fechamento de vendas</small></div>
+          <div><b>{BRAND.name}</b><small>Vendas e convênios</small></div>
         </div>
         <nav>
-          {NAV.map(([id, label, Icon]) => (
-            <button key={id} className={tab === id ? 'nav active' : 'nav'} onClick={() => go(id)}>
-              <Icon size={16} strokeWidth={1.75} />{label}
-            </button>
+          {MODULES.map((m) => (
+            <div className="navGroup" key={m.label}>
+              <span className="navLabel">{m.label}</span>
+              {m.items.map(([id, label, Icon]) => (
+                <button key={id} className={tab === id ? 'nav active' : 'nav'} onClick={() => go(id)}>
+                  <Icon size={16} strokeWidth={1.75} />{label}
+                </button>
+              ))}
+            </div>
           ))}
         </nav>
         <div className="sideBottom">
@@ -110,7 +136,7 @@ export default function App() {
             <h1>{title}</h1>
             <p className="today">{today.charAt(0).toUpperCase() + today.slice(1)}</p>
           </div>
-          {tab !== 'new' && (
+          {tab !== 'new' && !tab.startsWith('cv-') && (
             <button className="primary" onClick={() => go('new')}><Plus size={16} strokeWidth={1.75} /> Registrar venda</button>
           )}
         </header>
@@ -128,6 +154,10 @@ export default function App() {
         {tab === 'sales' && <SalesList ctx={ctx} />}
         {tab === 'report' && <Reports ctx={ctx} />}
         {tab === 'settings' && <SettingsPage ctx={ctx} />}
+        {tab === 'cv-panel' && <ConvPanel ctx={ctx} />}
+        {tab === 'cv-checkins' && <ConvCheckins ctx={ctx} />}
+        {tab === 'cv-units' && <ConvUnits ctx={ctx} />}
+        {tab === 'cv-integrations' && <ConvIntegrations ctx={ctx} />}
         <footer>Seus dados ficam neste computador, no banco local do aplicativo</footer>
       </main>
     </div>

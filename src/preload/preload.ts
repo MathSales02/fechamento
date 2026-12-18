@@ -1,9 +1,28 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { Api, UpdateStatus } from '../shared/types';
+import type { ConvApi } from '../shared/convenios/types';
 
 const call = (channel: string) => (...args: unknown[]) => ipcRenderer.invoke(channel, ...args);
 
+const convenios: ConvApi = {
+  platforms: call('cv:platforms') as ConvApi['platforms'],
+  units: call('cv:units') as ConvApi['units'],
+  saveUnit: call('cv:save-unit') as ConvApi['saveUnit'],
+  deleteUnit: call('cv:delete-unit') as ConvApi['deleteUnit'],
+  suggestUnit: call('cv:suggest-unit') as ConvApi['suggestUnit'],
+  saveCheckin: call('cv:save-checkin') as ConvApi['saveCheckin'],
+  setCheckinStatus: call('cv:set-checkin-status') as ConvApi['setCheckinStatus'],
+  deleteCheckin: call('cv:delete-checkin') as ConvApi['deleteCheckin'],
+  listCheckins: call('cv:list-checkins') as ConvApi['listCheckins'],
+  dashboard: call('cv:dashboard') as ConvApi['dashboard'],
+  integrations: call('cv:integrations') as ConvApi['integrations'],
+  syncRuns: call('cv:sync-runs') as ConvApi['syncRuns'],
+  syncErrors: call('cv:sync-errors') as ConvApi['syncErrors'],
+  sync: call('cv:sync') as ConvApi['sync'],
+};
+
 const api: Api = {
+  convenios,
   dashboard: call('dashboard') as Api['dashboard'],
   lookups: call('lookups') as Api['lookups'],
   listSales: call('list-sales') as Api['listSales'],

@@ -46,6 +46,10 @@ export const localDate = (d: Date = new Date()): string =>
 
 export const localMonth = (d: Date = new Date()): string => localDate(d).slice(0, 7);
 
+export const localTime = (d: Date = new Date()): string => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+export const isValidTime = (s: unknown): s is string => typeof s === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+
 export const isValidDate = (s: unknown): s is string => {
   if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
   const [y, m, d] = s.split('-').map(Number);
