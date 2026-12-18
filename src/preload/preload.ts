@@ -27,6 +27,10 @@ const api: Api = {
   updateStatus: call('update-status') as Api['updateStatus'],
   checkForUpdates: call('update-check') as Api['checkForUpdates'],
   installUpdate: call('update-install') as Api['installUpdate'],
+  appearance: call('appearance') as Api['appearance'],
+  setAppearance: call('set-appearance') as Api['setAppearance'],
+  chooseWallpaper: call('choose-wallpaper') as Api['chooseWallpaper'],
+  removeWallpaper: call('remove-wallpaper') as Api['removeWallpaper'],
   onUpdateStatus: (cb) => {
     const listener = (_e: unknown, s: UpdateStatus) => cb(s);
     ipcRenderer.on('update-status', listener);

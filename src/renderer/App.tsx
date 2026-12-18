@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CalendarDays, ClipboardList, LayoutDashboard, Plus, PlusCircle, Settings } from 'lucide-react';
-import type { Option, Sale } from '../shared/types';
+import type { Appearance, Option, Sale } from '../shared/types';
 import { api, errorMessage } from './api';
 import { Toast, ToastState } from './components/ui';
 import { UpdateBanner, UpdateSideStatus, useUpdateStatus } from './components/UpdateBanner';
@@ -22,7 +22,11 @@ export interface Ctx {
   fail: (err: unknown) => void;
   go: (tab: Tab) => void;
   edit: (sale: Sale) => void;
+  appearance: Appearance;
+  setAppearance: (a: Appearance) => void;
 }
+
+const SOLID: Appearance = { mode: 'solid', dim: 45, image: null, acrylicSupported: false };
 
 const NAV = [
   ['dashboard', 'Visão geral', LayoutDashboard],
@@ -41,6 +45,7 @@ export default function App() {
   const [appVersion, setAppVersion] = useState('');
   const timer = useRef<number>();
   const update = useUpdateStatus();
+  const [appearance, setAppearance] = useState<Appearance>(SOLID);
 
   const notify = useCallback((text: string, kind: 'success' | 'error' = 'success') => {
     setToast({ text, kind });
@@ -54,6 +59,15 @@ export default function App() {
     api.lookups().then(setLookups).catch(fail);
   }, [version, fail]);
   useEffect(() => {
+    api.appearance().then(setAppearance).catch(() => undefined);
+  }, []);
+  useEffect(() => {
+    // O modo vai no <html> para o CSS trocar de materiais; o escurecimento vira variável.
+    const root = document.documentElement;
+    root.dataset.wp = appearance.mode;
+    root.style.setProperty('--wp-dim', String(appearance.dim / 100));
+  }, [appearance]);
+  useEffect(() => {
     api.appInfo().then((i) => setAppVersion(i.version)).catch(() => undefined);
   }, []);
 
@@ -61,12 +75,15 @@ export default function App() {
     if (t !== 'new') setEditing(null);
     setTab(t);
   };
-  const ctx: Ctx = { lookups, version, changed, notify, fail, go, edit: (s) => { setEditing(s); setTab('new'); } };
+  const ctx: Ctx = { lookups, version, changed, notify, fail, go, edit: (s) => { setEditing(s); setTab('new'); }, appearance, setAppearance };
   const title = editing && tab === 'new' ? 'Editar venda' : NAV.find((n) => n[0] === tab)?.[1];
   const today = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
   return (
     <div className="shell">
+      {appearance.mode === 'image' && appearance.image && (
+        <div className="wallpaper" aria-hidden style={{ backgroundImage: `url("${appearance.image}")` }} />
+      )}
       <aside className="sidebar">
         <div className="brand">
           <div className="brandIcon">FV</div>

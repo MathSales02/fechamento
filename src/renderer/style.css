@@ -1054,3 +1054,247 @@ td.actions {
     transform: translateY(8px);
   }
 }
+
+/* ---------- Aparência: tela de fundo ---------- */
+.appearancePanel {
+  grid-column: 1 / -1;
+}
+.appearancePanel .segmented {
+  margin-bottom: 16px;
+}
+.wpRow {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 24px;
+  align-items: center;
+}
+.wpPreview {
+  aspect-ratio: 16 / 10;
+  border-radius: var(--r-card);
+  border: 1px solid var(--line-strong);
+  background: var(--bg) center / cover no-repeat;
+  display: grid;
+  place-items: center;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.wpControls {
+  display: grid;
+  gap: 16px;
+  max-width: 420px;
+}
+.wpControls .field span {
+  display: flex;
+  justify-content: space-between;
+}
+input[type='range'] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+/*
+ * Vidro (inspirado no Liquid Glass): só com imagem de fundo ou fundo transparente.
+ * Camada funcional (menu lateral, botões, seletores, avisos) é vidro: translúcida, com desfoque e brilho na borda.
+ * Camada de conteúdo (painéis, tabelas, números) é um material fosco mais denso, para manter a leitura.
+ * O recibo continua papel sólido. Nunca vidro sobre vidro: dentro do vidro, só preenchimentos.
+ */
+.wallpaper {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: #0f0f10 center / cover no-repeat;
+}
+/* camada de escurecimento, controlada em Aparência */
+.wallpaper::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 10, 11, var(--wp-dim, 0.45));
+}
+
+:root[data-wp='image'],
+:root[data-wp='acrylic'] {
+  --bg: rgba(0, 0, 0, 0.24);
+  --card: rgba(22, 22, 24, 0.72);
+  --raised: rgba(255, 255, 255, 0.08);
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --glass: rgba(30, 30, 33, 0.5);
+  --glass-strong: rgba(30, 30, 33, 0.72);
+  --glass-edge: rgba(255, 255, 255, 0.14);
+  --glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --glass-blur: blur(24px) saturate(160%);
+  --material-blur: blur(32px) saturate(140%);
+}
+:root[data-wp='image'] {
+  background: #0f0f10;
+}
+/* No Acrylic o próprio Windows desfoca a área de trabalho; o app só põe uma película. */
+:root[data-wp='acrylic'] {
+  background: rgba(14, 14, 15, 0.3);
+}
+
+/* Camada funcional: menu lateral flutuante de vidro */
+[data-wp='image'] .sidebar,
+[data-wp='acrylic'] .sidebar {
+  margin: 12px 0 12px 12px;
+  height: calc(100vh - 24px);
+  top: 12px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 20px;
+  background: var(--glass);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shine), 0 16px 40px rgba(0, 0, 0, 0.3);
+}
+[data-wp='image'] .main,
+[data-wp='acrylic'] .main {
+  padding-left: 20px;
+}
+[data-wp='image'] .nav,
+[data-wp='acrylic'] .nav {
+  color: var(--text);
+}
+[data-wp='image'] .nav:hover,
+[data-wp='acrylic'] .nav:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+[data-wp='image'] .nav.active,
+[data-wp='acrylic'] .nav.active {
+  background: rgba(255, 255, 255, 0.12);
+}
+[data-wp='image'] .nav svg,
+[data-wp='acrylic'] .nav svg,
+[data-wp='image'] .brand small,
+[data-wp='acrylic'] .brand small,
+[data-wp='image'] .sideBottom,
+[data-wp='acrylic'] .sideBottom,
+[data-wp='image'] .offline,
+[data-wp='acrylic'] .offline {
+  color: rgba(237, 237, 237, 0.78);
+}
+[data-wp='image'] .nav.active svg,
+[data-wp='acrylic'] .nav.active svg {
+  color: var(--accent);
+}
+
+/* Botões e seletores de vidro */
+[data-wp='image'] .secondary,
+[data-wp='acrylic'] .secondary,
+[data-wp='image'] .segmented,
+[data-wp='acrylic'] .segmented {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--glass-edge);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shine);
+}
+[data-wp='image'] .secondary:hover:not(:disabled),
+[data-wp='acrylic'] .secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.13);
+}
+[data-wp='image'] .segmented button,
+[data-wp='acrylic'] .segmented button {
+  color: rgba(237, 237, 237, 0.78);
+}
+[data-wp='image'] .segmented button.active,
+[data-wp='acrylic'] .segmented button.active {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--text);
+}
+/* Ação principal: vidro preenchido (proeminente) */
+[data-wp='image'] .primary,
+[data-wp='acrylic'] .primary {
+  background: rgba(245, 245, 245, 0.9);
+  color: #141415;
+  backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+[data-wp='image'] .primary:hover:not(:disabled),
+[data-wp='acrylic'] .primary:hover:not(:disabled) {
+  background: #ffffff;
+}
+
+/* Avisos de vidro */
+[data-wp='image'] .toast,
+[data-wp='acrylic'] .toast,
+[data-wp='image'] .updateBanner,
+[data-wp='acrylic'] .updateBanner {
+  background: var(--glass-strong);
+  border-color: var(--glass-edge);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shine), 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+[data-wp='image'] .updateBanner,
+[data-wp='acrylic'] .updateBanner {
+  border-left: 2px solid var(--accent);
+}
+
+/* Camada de conteúdo: material fosco denso */
+[data-wp='image'] .panel,
+[data-wp='acrylic'] .panel,
+[data-wp='image'] .stat,
+[data-wp='acrylic'] .stat,
+[data-wp='image'] .facts,
+[data-wp='acrylic'] .facts,
+[data-wp='image'] .reportPreview,
+[data-wp='acrylic'] .reportPreview {
+  background: var(--card);
+  backdrop-filter: var(--material-blur);
+}
+[data-wp='image'] .facts div,
+[data-wp='acrylic'] .facts div {
+  background: transparent;
+  box-shadow: 0 0 0 0.5px var(--line);
+}
+[data-wp='image'] tbody tr:hover,
+[data-wp='acrylic'] tbody tr:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+[data-wp='image'] .field select option,
+[data-wp='acrylic'] .field select option,
+[data-wp='image'] .filters select option,
+[data-wp='acrylic'] .filters select option {
+  background: #1c1c1e;
+}
+
+/* Texto direto sobre a imagem: título, data e rodapé */
+[data-wp='image'] header,
+[data-wp='acrylic'] header,
+[data-wp='image'] footer,
+[data-wp='acrylic'] footer {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+[data-wp='image'] .today,
+[data-wp='acrylic'] .today,
+[data-wp='image'] footer,
+[data-wp='acrylic'] footer {
+  color: rgba(237, 237, 237, 0.8);
+}
+
+/* Barra de rolagem discreta sobre a imagem */
+[data-wp='image'] ::-webkit-scrollbar,
+[data-wp='acrylic'] ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+[data-wp='image'] ::-webkit-scrollbar-track,
+[data-wp='acrylic'] ::-webkit-scrollbar-track {
+  background: transparent;
+}
+[data-wp='image'] ::-webkit-scrollbar-thumb,
+[data-wp='acrylic'] ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 5px;
+}
+
+/* Quem pede menos transparência no sistema recebe superfícies opacas. */
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-wp='image'],
+  :root[data-wp='acrylic'] {
+    --card: #19191b;
+    --glass: #19191b;
+    --glass-strong: #232325;
+    --bg: #141415;
+  }
+}

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, shell } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
 import Database from 'better-sqlite3';
@@ -9,6 +9,7 @@ import { reportCsv, reportHtml } from '../shared/report';
 import { localDate } from '../shared/format';
 import type { ReportRequest } from '../shared/types';
 import { checkForUpdates, getUpdateStatus, initUpdater, installUpdate } from './updater';
+import { AppearanceError, applyToWindow, getAppearance, importWallpaper, initAppearance, removeWallpaper, setAppearance, windowBackground } from './appearance';
 
 // Datas, números e diálogos sempre em português; sem atualizações de componentes do Chromium (app 100% offline).
 app.commandLine.appendSwitch('lang', 'pt-BR');
@@ -39,7 +40,7 @@ function handle(channel: string, fn: (...args: any[]) => unknown) {
     try {
       return await fn(...args);
     } catch (err) {
-      if (err instanceof UserError) throw new Error(`[user]${err.message}`);
+      if (err instanceof UserError || err instanceof AppearanceError) throw new Error(`[user]${err.message}`);
       console.error(`[ipc:${channel}]`, err);
       throw new Error('[user]Ocorreu um erro inesperado. Seus dados não foram alterados. Detalhe: ' + (err as Error).message);
     }
@@ -153,6 +154,29 @@ function registerIpc() {
       try { db.close(); } catch { /* já fechado */ }
     }),
   );
+  handle('appearance', () => getAppearance());
+  handle('set-appearance', (patch) => {
+    const a = setAppearance(patch || {});
+    applyToWindow(win);
+    return a;
+  });
+  handle('choose-wallpaper', async () => {
+    const { filePaths } = await dialog.showOpenDialog(win!, {
+      title: 'Escolher tela de fundo',
+      defaultPath: app.getPath('pictures'),
+      properties: ['openFile'],
+      filters: [{ name: 'Imagens', extensions: ['jpg', 'jpeg', 'png'] }],
+    });
+    if (!filePaths[0]) return null;
+    const a = importWallpaper(filePaths[0]);
+    applyToWindow(win);
+    return a;
+  });
+  handle('remove-wallpaper', () => {
+    const a = removeWallpaper();
+    applyToWindow(win);
+    return a;
+  });
   handle('app-info', () => ({ version: app.getVersion(), dbPath: dbPath(), backupDir: backupDir(), schemaVersion: SCHEMA_VERSION, lastAutoBackup }));
 }
 
@@ -162,7 +186,7 @@ function createWindow() {
     height: 850,
     minWidth: 1024,
     minHeight: 680,
-    backgroundColor: '#101114',
+    ...windowBackground(),
     title: 'Fechamento de Vendas',
     icon: path.join(__dirname, '../../build/icon.png'),
     show: false,
@@ -194,6 +218,8 @@ if (!app.requestSingleInstanceLock()) {
     }
     // A política de segurança (CSP) é injetada no index.html de produção pelo vite.config.ts.
     if (app.isPackaged) Menu.setApplicationMenu(null);
+    nativeTheme.themeSource = 'dark'; // o material Acrylic segue o tema: escuro, como o app
+    initAppearance(dataDir());
     registerIpc();
     createWindow();
     initUpdater(() => win);

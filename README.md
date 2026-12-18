@@ -40,6 +40,11 @@ Desinstalar o aplicativo não apaga os dados.
   - backup automático diário (mantém os últimos 30);
   - exportar backup manual;
   - restaurar de arquivo ou da lista de backups. Uma cópia de segurança dos dados atuais é feita antes de qualquer restauração.
+- **Aparência** (em *Cadastros e backup*):
+  - **Sólido:** fundo grafite, sem transparência (padrão);
+  - **Imagem:** uma foto sua (JPG ou PNG) atrás do app, com menu lateral, botões e avisos de vidro, e controle de escurecimento para manter a leitura;
+  - **Transparente:** usa o material Acrylic do Windows 11 (22H2 ou mais recente) e mostra a área de trabalho desfocada atrás do app.
+  Os painéis com números usam um fosco mais denso e o recibo continua sólido. A preferência fica em `aparencia.json` e a imagem em `tela-de-fundo.jpg`, na pasta de dados, fora dos backups de vendas.
 
 ## Regras de cálculo
 

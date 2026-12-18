@@ -128,6 +128,18 @@ export interface UpdateStatus {
   checkedAt?: string;
 }
 
+export type AppearanceMode = 'solid' | 'image' | 'acrylic';
+
+export interface Appearance {
+  mode: AppearanceMode;
+  /** Escurecimento sobre a imagem, de 0 a 85 (%). */
+  dim: number;
+  /** Imagem de fundo como data URL, se houver uma escolhida. */
+  image: string | null;
+  /** Windows 11 22H2 ou mais recente. */
+  acrylicSupported: boolean;
+}
+
 export interface Api {
   dashboard(): Promise<Dashboard>;
   lookups(): Promise<{ suppliers: Option[]; categories: Option[] }>;
@@ -153,4 +165,8 @@ export interface Api {
   checkForUpdates(): Promise<UpdateStatus>;
   installUpdate(): Promise<boolean>;
   onUpdateStatus(cb: (s: UpdateStatus) => void): () => void;
+  appearance(): Promise<Appearance>;
+  setAppearance(patch: { mode?: AppearanceMode; dim?: number }): Promise<Appearance>;
+  chooseWallpaper(): Promise<Appearance | null>;
+  removeWallpaper(): Promise<Appearance>;
 }

@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { Check, Download, FolderOpen, Pencil, RefreshCw, RotateCcw, Trash2, Upload, X } from 'lucide-react';
+import { Check, Download, FolderOpen, ImagePlus, Pencil, RefreshCw, RotateCcw, Trash2, Upload, X } from 'lucide-react';
 import { installNow, useUpdateStatus } from '../components/UpdateBanner';
-import type { AppInfo, BackupInfo, Option } from '../../shared/types';
+import type { AppearanceMode, AppInfo, BackupInfo, Option } from '../../shared/types';
 import { api } from '../api';
 import type { Ctx } from '../App';
 
@@ -165,6 +165,92 @@ function UpdatePanel({ ctx }: { ctx: Ctx }) {
   );
 }
 
+const MODES: [AppearanceMode, string][] = [
+  ['solid', 'Sólido'],
+  ['image', 'Imagem'],
+  ['acrylic', 'Transparente'],
+];
+
+function AppearancePanel({ ctx }: { ctx: Ctx }) {
+  const a = ctx.appearance;
+  const [dim, setDim] = useState(a.dim);
+  useEffect(() => setDim(a.dim), [a.dim]);
+
+  const run = async (fn: () => Promise<typeof a | null>) => {
+    try { const next = await fn(); if (next) ctx.setAppearance(next); } catch (e) { ctx.fail(e); }
+  };
+  const pick = (mode: AppearanceMode) => {
+    if (mode === 'image' && !a.image) return run(api.chooseWallpaper);
+    return run(() => api.setAppearance({ mode }));
+  };
+  const hint: Record<AppearanceMode, string> = {
+    solid: 'Fundo grafite, sem transparência',
+    image: 'Uma foto sua atrás do app, com menu e botões de vidro',
+    acrylic: a.acrylicSupported
+      ? 'A tela de fundo da área de trabalho aparece desfocada atrás do app'
+      : 'Disponível no Windows 11 (versão 22H2 ou mais recente)',
+  };
+
+  return (
+    <section className="panel appearancePanel">
+      <div className="panelHead">
+        <div>
+          <h3>Aparência</h3>
+          <p>{hint[a.mode]}</p>
+        </div>
+      </div>
+      <div className="segmented">
+        {MODES.map(([id, label]) => (
+          <button
+            key={id}
+            className={a.mode === id ? 'active' : ''}
+            disabled={id === 'acrylic' && !a.acrylicSupported}
+            title={id === 'acrylic' && !a.acrylicSupported ? hint.acrylic : undefined}
+            onClick={() => pick(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="wpRow">
+        <div className="wpPreview" style={a.image ? { backgroundImage: `url("${a.image}")` } : undefined}>
+          {!a.image && <span>Nenhuma imagem</span>}
+        </div>
+        <div className="wpControls">
+          <div className="backupActions">
+            <button className="secondary" onClick={() => run(api.chooseWallpaper)}>
+              <ImagePlus size={16} strokeWidth={1.75} /> {a.image ? 'Trocar imagem' : 'Escolher imagem'}
+            </button>
+            {a.image && (
+              <button className="textBtn" onClick={() => run(api.removeWallpaper)}>
+                <Trash2 size={16} strokeWidth={1.75} /> Remover
+              </button>
+            )}
+          </div>
+          <label className="field">
+            <span>Escurecer a imagem <em className="mono">{dim}%</em></span>
+            <input
+              type="range"
+              min={0}
+              max={85}
+              step={5}
+              value={dim}
+              disabled={a.mode !== 'image'}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setDim(v);
+                document.documentElement.style.setProperty('--wp-dim', String(v / 100));
+              }}
+              onPointerUp={() => run(() => api.setAppearance({ dim }))}
+              onKeyUp={() => run(() => api.setAppearance({ dim }))}
+            />
+          </label>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function SettingsPage({ ctx }: { ctx: Ctx }) {
   return (
     <div className="settingsGrid">
@@ -172,6 +258,7 @@ export default function SettingsPage({ ctx }: { ctx: Ctx }) {
       <LookupPanel ctx={ctx} kind="category" items={ctx.lookups.categories} />
       <BackupPanel ctx={ctx} />
       <UpdatePanel ctx={ctx} />
+      <AppearancePanel ctx={ctx} />
     </div>
   );
 }
