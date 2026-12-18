@@ -1,0 +1,2 @@
+import { contextBridge, ipcRenderer } from 'electron';
+contextBridge.exposeInMainWorld('api', { bootstrap:()=>ipcRenderer.invoke('bootstrap'), saveSale:(v:any)=>ipcRenderer.invoke('save-sale',v), deleteSale:(id:number)=>ipcRenderer.invoke('delete-sale',id), report:(a:string,b:string)=>ipcRenderer.invoke('report',a,b), addCategory:(n:string)=>ipcRenderer.invoke('add-category',n), addSupplier:(n:string)=>ipcRenderer.invoke('add-supplier',n), backup:()=>ipcRenderer.invoke('backup') });
