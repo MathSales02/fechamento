@@ -48,6 +48,7 @@
       "dist-electron/**/*",
       "!dist-electron/**/*.test.js",
       "build/icon.png",
+      "build/logo.png",
       "package.json"
     ],
     "win": {

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { money } from '../../shared/format';
+import logo from '../assets/logo.png';
 
 export interface ReceiptLine {
   key: string | number;
@@ -23,6 +24,7 @@ export function Receipt({ title, period, lines, totalLabel = 'Total a repassar',
   return (
     <div className="receipt" role="group" aria-label={title}>
       <div className="receiptHead">
+        <img className="receiptLogo" src={logo} alt="" />
         <b>{title}</b>
         <span>{period}</span>
       </div>

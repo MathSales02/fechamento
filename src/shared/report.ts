@@ -2,6 +2,7 @@
 // resumos por categoria e por dia, e formatos de saída (texto WhatsApp, CSV, HTML/PDF).
 import type { Report, ReportKind, ReportSupplier, Sale, Totals } from './types';
 import { brDate, formatQty, money } from './format';
+import { BRAND } from './brand';
 
 export const emptyTotals = (): Totals => ({ count: 0, quantity: 0, gross: 0, discount: 0, net: 0 });
 
@@ -124,7 +125,7 @@ export function reportCsv(r: Report): string {
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 /** Documento HTML imprimível (usado para gerar o PDF). */
-export function reportHtml(r: Report): string {
+export function reportHtml(r: Report, opts: { logo?: string } = {}): string {
   const showDate = r.start !== r.end;
   const supplierBlocks = r.suppliers
     .map(
@@ -156,20 +157,20 @@ export function reportHtml(r: Report): string {
 
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(r.title)}</title><style>
   *{box-sizing:border-box}body{font-family:'Segoe UI',Arial,sans-serif;color:#1f2937;margin:0;font-size:11px}
-  header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #f97316;padding-bottom:10px;margin-bottom:16px}
-  h1{font-size:20px;margin:0}header p{margin:4px 0 0;color:#6b7280}.total{text-align:right}.total b{display:block;font-size:20px;color:#15803d}
+  header{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #f97316;padding-bottom:10px;margin-bottom:16px}
+  h1{font-size:20px;margin:0}.brand{display:flex;align-items:center;gap:12px}.brand img{width:52px;height:52px}.brand small{display:block;font-size:10px;color:#6b7280;margin-bottom:2px}header p{margin:4px 0 0;color:#6b7280}.total{text-align:right}.total b{display:block;font-size:20px;color:#15803d}
   h2{font-size:13px;margin:18px 0 6px;display:flex;justify-content:space-between;background:#fff7ed;padding:6px 8px;border-left:4px solid #f97316}h2 span{color:#15803d}
   h3{font-size:12px;margin:16px 0 6px}table{width:100%;border-collapse:collapse}th{text-align:left;font-size:10px;font-weight:500;color:#6b7280;border-bottom:1px solid #d1d5db;padding:5px 6px}
   td{padding:5px 6px;border-bottom:1px solid #eef0f3}tfoot td{font-weight:700;border-top:1px solid #9ca3af;background:#f9fafb}.r{text-align:right;white-space:nowrap}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.sup{break-inside:auto}tr{break-inside:avoid}footer{margin-top:20px;color:#9ca3af;font-size:9px;text-align:center}
   </style></head><body>
-  <header><div><h1>${esc(r.title)}</h1><p>Período: ${periodLabel(r)} · ${r.totals.count} lançamento(s) · ${formatQty(r.totals.quantity)} item(ns)</p></div>
+  <header><div class="brand">${opts.logo ? `<img src="${opts.logo}" alt="">` : ''}<div><small>${esc(BRAND.name)} · ${esc(BRAND.place)}</small><h1>${esc(r.title)}</h1><p>Período: ${periodLabel(r)} · ${r.totals.count} lançamento(s) · ${formatQty(r.totals.quantity)} item(ns)</p></div></div>
   <div class="total">Total geral<b>${money(r.totals.net)}</b></div></header>
   <h3>Resumo de repasses por fornecedor</h3>
   <table><thead><tr><th>Fornecedor</th><th class="r">Lanç.</th><th class="r">Qtd.</th><th class="r">Bruto</th><th class="r">Descontos</th><th class="r">A repassar</th></tr></thead><tbody>${summary}</tbody>
   <tfoot><tr><td>Total</td><td class="r">${r.totals.count}</td><td class="r">${formatQty(r.totals.quantity)}</td><td class="r">${money(r.totals.gross)}</td><td class="r">${money(r.totals.discount)}</td><td class="r">${money(r.totals.net)}</td></tr></tfoot></table>
   <div class="grid"><div><h3>Por categoria</h3><table><thead><tr><th>Categoria</th><th class="r">Qtd.</th><th class="r">Líquido</th></tr></thead><tbody>${cats}</tbody></table></div>${days}</div>
   ${supplierBlocks}
-  <footer>Gerado em ${new Date(r.generatedAt).toLocaleString('pt-BR')} · Fechamento de Vendas</footer>
+  <footer>Gerado em ${new Date(r.generatedAt).toLocaleString('pt-BR')} · ${esc(BRAND.name)} · Fechamento de Vendas</footer>
   </body></html>`;
 }

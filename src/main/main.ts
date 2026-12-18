@@ -82,6 +82,16 @@ async function renderPdf(html: string): Promise<Buffer> {
   }
 }
 
+let logoCache: string | undefined;
+/** Logo da loja embutido no PDF (o PDF é gerado a partir de HTML sem acesso a arquivos). */
+function logoDataUrl(): string | undefined {
+  if (logoCache === undefined) {
+    try { logoCache = 'data:image/png;base64,' + fs.readFileSync(path.join(__dirname, '../../build/logo.png')).toString('base64'); }
+    catch { logoCache = ''; }
+  }
+  return logoCache || undefined;
+}
+
 const reportFileName = (r: { start: string; end: string }, ext: string) =>
   `fechamento-${r.start === r.end ? r.start : `${r.start}_a_${r.end}`}.${ext}`;
 
@@ -111,7 +121,7 @@ function registerIpc() {
     const r = repo.report(req);
     const { filePath } = await dialog.showSaveDialog(win!, { defaultPath: reportFileName(r, 'pdf'), filters: [{ name: 'PDF', extensions: ['pdf'] }] });
     if (!filePath) return null;
-    fs.writeFileSync(filePath, await renderPdf(reportHtml(r)));
+    fs.writeFileSync(filePath, await renderPdf(reportHtml(r, { logo: logoDataUrl() })));
     shell.openPath(filePath);
     return filePath;
   });

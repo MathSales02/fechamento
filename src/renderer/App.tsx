@@ -9,6 +9,8 @@ import SaleForm from './pages/SaleForm';
 import SalesList from './pages/SalesList';
 import Reports from './pages/Reports';
 import SettingsPage from './pages/Settings';
+import logo from './assets/logo.png';
+import { BRAND } from '../shared/brand';
 
 export type Tab = 'dashboard' | 'new' | 'sales' | 'report' | 'settings';
 export type Lookups = { suppliers: Option[]; categories: Option[] };
@@ -86,8 +88,8 @@ export default function App() {
       )}
       <aside className="sidebar">
         <div className="brand">
-          <div className="brandIcon">FV</div>
-          <div><b>Fechamento</b><small>Controle de vendas</small></div>
+          <img className="brandLogo" src={logo} alt="" />
+          <div><b>{BRAND.name}</b><small>Fechamento de vendas</small></div>
         </div>
         <nav>
           {NAV.map(([id, label, Icon]) => (
