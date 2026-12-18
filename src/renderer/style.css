@@ -809,3 +809,78 @@ tfoot td {
 .appInfo code {
   color: #a4a5ad;
 }
+
+/* Atualização automática */
+.updateBanner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: linear-gradient(115deg, #1d2b22, #1b1b1f 75%);
+  border: 1px solid #2f5a40;
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  color: #86efac;
+}
+.updateBanner div {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+}
+.updateBanner b {
+  color: #f1f1f3;
+  font-size: 13px;
+}
+.updateBanner span {
+  color: #a4a5ad;
+  font-size: 11px;
+}
+.sideUpdate {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #a4a5ad;
+  font: 11px 'DM Sans';
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-align: left;
+}
+.sideUpdate.ready {
+  color: #86efac;
+  cursor: pointer;
+  font-weight: 700;
+}
+.updatePanel {
+  grid-column: 1/-1;
+}
+.updateState {
+  display: grid;
+  gap: 8px;
+  background: #131418;
+  border: 1px solid #2c2d32;
+  border-radius: 9px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  font-size: 12px;
+  color: #c2c3ca;
+}
+.updateState.downloaded,
+.updateState.up-to-date {
+  color: #86efac;
+}
+.updateState.error {
+  color: #fca5a5;
+}
+.progress {
+  height: 6px;
+  background: #2c2d32;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.progress i {
+  display: block;
+  height: 100%;
+  background: #f97316;
+  transition: width 0.3s;
+}

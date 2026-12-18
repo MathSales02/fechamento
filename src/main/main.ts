@@ -8,6 +8,7 @@ import { autoBackup, createBackup, listBackups, replaceDatabaseFile, timestamp, 
 import { reportCsv, reportHtml } from '../shared/report';
 import { localDate } from '../shared/format';
 import type { ReportRequest } from '../shared/types';
+import { checkForUpdates, getUpdateStatus, initUpdater, installUpdate } from './updater';
 
 // Datas, números e diálogos sempre em português; sem atualizações de componentes do Chromium (app 100% offline).
 app.commandLine.appendSwitch('lang', 'pt-BR');
@@ -143,6 +144,15 @@ function registerIpc() {
     return restoreAndRelaunch(resolved);
   });
   handle('open-data-folder', () => { fs.mkdirSync(backupDir(), { recursive: true }); return shell.openPath(backupDir()); });
+  handle('update-status', () => getUpdateStatus());
+  handle('update-check', () => checkForUpdates(true));
+  handle('update-install', () =>
+    installUpdate(async () => {
+      // Cópia de segurança antes de trocar de versão e fechamento limpo do banco.
+      try { await createBackup(db, path.join(backupDir(), `antes-atualizacao-${timestamp()}.sqlite`)); } catch (e) { console.error(e); }
+      try { db.close(); } catch { /* já fechado */ }
+    }),
+  );
   handle('app-info', () => ({ version: app.getVersion(), dbPath: dbPath(), backupDir: backupDir(), schemaVersion: SCHEMA_VERSION, lastAutoBackup }));
 }
 
@@ -186,6 +196,7 @@ if (!app.requestSingleInstanceLock()) {
     if (app.isPackaged) Menu.setApplicationMenu(null);
     registerIpc();
     createWindow();
+    initUpdater(() => win);
     autoBackup(db, backupDir())
       .then(() => (lastAutoBackup = localDate()))
       .catch((e) => console.error('Falha no backup automático', e));

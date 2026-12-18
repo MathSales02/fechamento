@@ -3,6 +3,7 @@ import { CalendarDays, ClipboardList, LayoutDashboard, PlusCircle, Settings } fr
 import type { Option, Sale } from '../shared/types';
 import { api, errorMessage } from './api';
 import { Toast, ToastState } from './components/ui';
+import { UpdateBanner, UpdateSideStatus, useUpdateStatus } from './components/UpdateBanner';
 import Dashboard from './pages/Dashboard';
 import SaleForm from './pages/SaleForm';
 import SalesList from './pages/SalesList';
@@ -39,6 +40,7 @@ export default function App() {
   const [editing, setEditing] = useState<Sale | null>(null);
   const [appVersion, setAppVersion] = useState('');
   const timer = useRef<number>();
+  const update = useUpdateStatus();
 
   const notify = useCallback((text: string, kind: 'success' | 'error' = 'success') => {
     setToast({ text, kind });
@@ -77,6 +79,7 @@ export default function App() {
           ))}
         </nav>
         <div className="sideBottom">
+          <UpdateSideStatus status={update} />
           <div className="offline"><span /> Banco local ativo</div>
           <small>Versão {appVersion}</small>
         </div>
@@ -89,6 +92,7 @@ export default function App() {
           </div>
         </header>
         <Toast toast={toast} onClose={() => setToast(null)} />
+        <UpdateBanner status={update} />
         {tab === 'dashboard' && <Dashboard ctx={ctx} />}
         {tab === 'new' && (
           <SaleForm

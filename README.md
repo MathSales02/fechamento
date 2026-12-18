@@ -14,7 +14,16 @@ Windows 10/11, 64 bits. Versões anteriores ficam na página de [Releases](https
 2. Abra o arquivo. Se aparecer o aviso **"O Windows protegeu o computador"**, clique em **Mais informações › Executar assim mesmo**. O aviso aparece porque o instalador não tem assinatura digital paga; o aplicativo é seguro e funciona offline.
 3. Escolha a pasta de instalação e conclua. Serão criados atalhos na área de trabalho e no menu Iniciar.
 
-Para **atualizar**, baixe e instale a nova versão por cima da anterior: os dados são preservados. Desinstalar também não apaga os dados.
+### Atualizações automáticas
+
+A partir da versão 1.2, o aplicativo se atualiza sozinho. Ao abrir, e a cada 4 horas, ele verifica se há versão nova no GitHub e a baixa em segundo plano. Quando terminar, aparece o aviso **"Nova versão disponível"** com o botão **Reiniciar e atualizar**. Se ninguém clicar, a atualização é instalada ao fechar o aplicativo.
+
+- Os dados são preservados, e um backup é feito automaticamente antes de cada atualização.
+- Sem internet, o aplicativo funciona normalmente e só deixa de verificar atualizações.
+- Também dá para verificar manualmente em **Cadastros e backup › Atualizações**.
+- Quem tem a versão 1.1.0 precisa instalar a 1.2 manualmente uma vez, pelo link acima. Depois disso, as atualizações chegam sozinhas.
+
+Desinstalar o aplicativo não apaga os dados.
 
 ## Funcionalidades
 
@@ -52,7 +61,15 @@ npm run typecheck  # verificação de tipos
 npm run build      # typecheck + testes + instalador em release/
 ```
 
-Para publicar uma nova versão, altere `version` no `package.json` e rode **Actions › Instalador Windows › Run workflow** (ou crie uma tag `v*`). O workflow compila no Windows, roda os testes e publica o instalador na página de Releases; o link de download acima passa a apontar para ela automaticamente.
+### Publicar uma nova versão
+
+**Basta fazer push no branch principal.** O workflow `Instalador Windows`:
+
+1. define a versão automaticamente: `MAJOR.MINOR` do `package.json` mais o número da execução (ex.: `1.2.7`);
+2. roda typecheck e testes, e compila o instalador no Windows;
+3. publica uma Release com o `.exe` e o `latest.yml`, que é o arquivo que os aplicativos instalados consultam para saber se há atualização.
+
+Pushes que alteram apenas arquivos `.md` não geram versão. Para uma mudança grande, aumente `MINOR` ou `MAJOR` no `package.json` (ex.: `1.3.0`). Se um push quebrar os testes, nenhuma versão é publicada.
 
 ## Estrutura
 

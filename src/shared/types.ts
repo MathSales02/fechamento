@@ -120,6 +120,14 @@ export interface AppInfo {
   lastAutoBackup: string | null;
 }
 
+export interface UpdateStatus {
+  state: 'disabled' | 'idle' | 'checking' | 'up-to-date' | 'downloading' | 'downloaded' | 'error';
+  version?: string;
+  percent?: number;
+  message?: string;
+  checkedAt?: string;
+}
+
 export interface Api {
   dashboard(): Promise<Dashboard>;
   lookups(): Promise<{ suppliers: Option[]; categories: Option[] }>;
@@ -141,4 +149,8 @@ export interface Api {
   restoreFrom(path: string): Promise<boolean>;
   openDataFolder(): Promise<void>;
   appInfo(): Promise<AppInfo>;
+  updateStatus(): Promise<UpdateStatus>;
+  checkForUpdates(): Promise<UpdateStatus>;
+  installUpdate(): Promise<boolean>;
+  onUpdateStatus(cb: (s: UpdateStatus) => void): () => void;
 }

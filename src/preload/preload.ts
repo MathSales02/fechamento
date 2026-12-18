@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { Api } from '../shared/types';
+import type { Api, UpdateStatus } from '../shared/types';
 
 const call = (channel: string) => (...args: unknown[]) => ipcRenderer.invoke(channel, ...args);
 
@@ -24,6 +24,14 @@ const api: Api = {
   restoreFrom: call('restore-from') as Api['restoreFrom'],
   openDataFolder: call('open-data-folder') as Api['openDataFolder'],
   appInfo: call('app-info') as Api['appInfo'],
+  updateStatus: call('update-status') as Api['updateStatus'],
+  checkForUpdates: call('update-check') as Api['checkForUpdates'],
+  installUpdate: call('update-install') as Api['installUpdate'],
+  onUpdateStatus: (cb) => {
+    const listener = (_e: unknown, s: UpdateStatus) => cb(s);
+    ipcRenderer.on('update-status', listener);
+    return () => ipcRenderer.removeListener('update-status', listener);
+  },
 };
 
 contextBridge.exposeInMainWorld('api', api);

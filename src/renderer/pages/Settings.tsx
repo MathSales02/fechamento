@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { Check, DatabaseBackup, Download, FolderOpen, Pencil, RotateCcw, Trash2, Upload, X } from 'lucide-react';
+import { Check, DatabaseBackup, Download, FolderOpen, Pencil, RefreshCw, RotateCcw, Sparkles, Trash2, Upload, X } from 'lucide-react';
+import { installNow, useUpdateStatus } from '../components/UpdateBanner';
 import type { AppInfo, BackupInfo, Option } from '../../shared/types';
 import { api } from '../api';
 import type { Ctx } from '../App';
@@ -123,12 +124,54 @@ function BackupPanel({ ctx }: { ctx: Ctx }) {
   );
 }
 
+function UpdatePanel({ ctx }: { ctx: Ctx }) {
+  const status = useUpdateStatus();
+  const [version, setVersion] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { api.appInfo().then((i) => setVersion(i.version)).catch(() => undefined); }, []);
+  const text: Record<string, string> = {
+    disabled: status.message || 'Atualização automática disponível apenas no aplicativo instalado.',
+    idle: 'O aplicativo verifica novas versões automaticamente ao abrir e a cada 4 horas.',
+    checking: 'Verificando atualizações…',
+    'up-to-date': 'Você está usando a versão mais recente.',
+    downloading: `Baixando a versão ${status.version ?? ''}… ${status.percent ?? 0}%`,
+    downloaded: `A versão ${status.version} está pronta para instalar.`,
+    error: status.message || 'Não foi possível verificar atualizações.',
+  };
+  const check = async () => {
+    setBusy(true);
+    try { await api.checkForUpdates(); } catch (e) { ctx.fail(e); } finally { setBusy(false); }
+  };
+  return (
+    <section className="panel updatePanel">
+      <div className="panelHead">
+        <div><h3>Atualizações</h3><p>Versão instalada: <b>{version}</b>. As novas versões são baixadas do GitHub quando houver internet; sem internet o aplicativo funciona normalmente.</p></div>
+        <Sparkles className="accent" />
+      </div>
+      <div className={`updateState ${status.state}`}>
+        {status.state === 'downloading' && <div className="progress"><i style={{ width: `${status.percent ?? 0}%` }} /></div>}
+        <span>{text[status.state]}</span>
+      </div>
+      <div className="backupActions">
+        {status.state === 'downloaded' ? (
+          <button className="primary" onClick={installNow}><RefreshCw size={16} /> Reiniciar e atualizar</button>
+        ) : (
+          <button className="secondary" disabled={busy || status.state === 'disabled' || status.state === 'checking' || status.state === 'downloading'} onClick={check}>
+            <RefreshCw size={16} /> Verificar atualizações
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export default function SettingsPage({ ctx }: { ctx: Ctx }) {
   return (
     <div className="settingsGrid">
       <LookupPanel ctx={ctx} kind="supplier" items={ctx.lookups.suppliers} />
       <LookupPanel ctx={ctx} kind="category" items={ctx.lookups.categories} />
       <BackupPanel ctx={ctx} />
+      <UpdatePanel ctx={ctx} />
     </div>
   );
 }

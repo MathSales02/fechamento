@@ -1,15 +1,24 @@
 name: Instalador Windows
 
+# Cada push no branch principal gera uma nova versão do instalador e a publica em Releases.
+# Os aplicativos instalados detectam a nova versão e oferecem o botão "Reiniciar e atualizar".
+# Versão = MAJOR.MINOR do package.json + número da execução (ex.: 1.2.7), sempre crescente.
 on:
-  workflow_dispatch:
   push:
-    tags: ['v*']
+    branches: ['**']
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   build:
+    if: github.ref_name == github.event.repository.default_branch
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,20 +27,35 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Definir versão
+        id: version
+        shell: bash
+        run: |
+          BASE=$(node -p "require('./package.json').version.split('.').slice(0,2).join('.')")
+          VERSION="$BASE.$GITHUB_RUN_NUMBER"
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
       - run: npm run build
       - uses: actions/upload-artifact@v4
         with:
-          name: instalador-windows
-          path: release/*.exe
+          name: instalador-windows-${{ steps.version.outputs.version }}
+          path: |
+            release/*.exe
+            release/*.blockmap
+            release/latest.yml
       - name: Publicar na página de Releases
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          VERSION="v$(node -p "require('./package.json').version")"
-          NOTES="Instalador do Fechamento de Vendas para Windows 10/11 (64 bits). Baixe o arquivo .exe abaixo e execute. Os dados existentes são preservados ao atualizar."
-          if gh release view "$VERSION" >/dev/null 2>&1; then
-            gh release upload "$VERSION" release/*.exe --clobber
-          else
-            gh release create "$VERSION" release/*.exe --title "Fechamento de Vendas $VERSION" --notes "$NOTES" --target "$GITHUB_SHA"
-          fi
+          {
+            echo "Instalador do Fechamento de Vendas para Windows 10/11 (64 bits)."
+            echo
+            echo "Quem já tem o aplicativo instalado recebe esta versão automaticamente (botão \"Reiniciar e atualizar\")."
+            echo
+            echo "**Alterações:**"
+            git log -1 --pretty=format:'%B' | grep -v -E '^(Co-Authored-By|Claude-Session):' | sed '/^$/N;/^\n$/D'
+          } > notes.md
+          gh release create "v$VERSION" release/*.exe release/*.blockmap release/latest.yml \
+            --title "Fechamento de Vendas $VERSION" --notes-file notes.md --target "$GITHUB_SHA" --latest
